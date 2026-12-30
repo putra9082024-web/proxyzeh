@@ -1,0 +1,1327 @@
+------------------------------------------------------------------------------------------
+-- PTHT CREATIVE GROWTOPIA V1.54 (FIXED)
+-- SETTING FIRST AND START THE SC
+-- USE /GHOST
+------------------------------------------------------------------------------------------
+
+-- [[Tree Setting]]
+SeedID = 16707
+BackgroundID = 298
+
+-- [[PTHT Count]]
+StartCount = 0
+TotalPTHT = 3000
+
+-- [[Position Setting]]
+PlantY = 0
+PointX = 0
+PointY = 0
+
+-- [[Timing Setting]]
+DelayLongPath = 150
+MaxRadius = 10
+DelayPlant = 100
+DelayHarvest = 250
+DelayUWS = 10500
+DelayTake = 1000
+DelayEntering = 8000
+
+-- [[UWS Setting]]
+UseUWS = true
+TakeUWS = false
+UseVending = false
+VendingX = 0
+VendingY = 0
+
+-- [[Other Setting]]
+UseMRAY = true
+AutoRespawn = true
+ConsumeLucky = false
+MirrorPlant = false
+Radio = false
+AutoRemote = true
+Lonely = false
+AutoBuyCheats = true
+LoopBuyCheats = true
+MissTree = 500
+UseTreeReady = true
+
+-- [[Webhook Setting]]
+WebhookPTHT = true
+WebhookReconnect = true
+WebhookUrl = "https://discord.com/api/webhooks/1537935108605091962/9pGXayleDBYZIB_jibI7ewJQ938eBS-5NokAX9N4vp7ougmQxgEEv5LwcpDiVSIDFL2B"
+
+-- [[Don't Touch]]
+if SeedID == 0 then SeedID = nil end
+if PointX == 0 and PointY == 0 then
+    local ok, me = pcall(GetLocal)
+    if ok and me and me.pos then
+        PointX = math.floor(me.pos.x / 32)
+        PointY = math.floor(me.pos.y / 32)
+    end
+end
+
+----- main script
+
+function TextOverlay(text)
+    pcall(SendVariantList, {[0] = "OnTextOverlay", [1] = tostring(text)})
+end
+
+function Log(x)
+    pcall(LogToConsole, "`9[DEDERIKA]`1 " .. tostring(x))
+end
+
+local lastLogKeys = {}
+function LogOnce(channel, msg)
+    if lastLogKeys[channel] ~= msg then
+        lastLogKeys[channel] = msg
+        Log(msg)
+    end
+end
+
+function ResetLogOnce(channel)
+    lastLogKeys[channel] = nil
+end
+
+local lastLogTimes = {}
+function LogEvery(channel, seconds, msg)
+    local now = 0
+    if type(os) == "table" and type(os.time) == "function" then
+        local ok, t = pcall(os.time)
+        if ok then now = tonumber(t) or 0 end
+    end
+    if now == 0 then
+        if lastLogKeys[channel] ~= msg then
+            lastLogKeys[channel] = msg
+            Log(msg)
+        end
+        return
+    end
+    if now - (lastLogTimes[channel] or -999999) >= seconds then
+        lastLogTimes[channel] = now
+        Log(msg)
+    end
+end
+
+function Safe(name, fn, ...)
+    local ok, err = pcall(fn, ...)
+    if not ok then
+        Log("`4" .. tostring(name) .. " error: " .. tostring(err))
+        pcall(TextOverlay, "`4" .. tostring(name) .. " error, check console")
+    end
+    return ok
+end
+
+local function SafeItemId(name)
+    if type(GetItemInfo) ~= "function" then return nil end
+    local ok, info = pcall(GetItemInfo, name)
+    if ok and info and info.id then return info.id end
+    return nil
+end
+
+local itemNameCache = {}
+function GetItemNameById(id)
+    id = tonumber(id)
+    if not id or id <= 0 then return "N/A" end
+    if itemNameCache[id] then return itemNameCache[id] end
+    local ok, info = pcall(GetItemInfo, id)
+    if ok and info and info.name and tostring(info.name) ~= "" then
+        itemNameCache[id] = tostring(info.name)
+        return itemNameCache[id]
+    end
+    return "N/A"
+end
+
+PotSeedID = SafeItemId("Pot O' Gems Seed") or 0
+SeedID = SeedID or PotSeedID
+
+function InWorld()
+    local ok, w = pcall(GetWorld)
+    return ok and w ~= nil
+end
+
+function Online()
+    local ok, w = pcall(GetWorld)
+    if not ok or w == nil then return false end
+    local ok2, me = pcall(GetLocal)
+    return ok2 and me ~= nil
+end
+
+function SafeTile(x, y)
+    if not InWorld() then return nil end
+    local ok, t = pcall(GetTile, x, y)
+    if ok then return t end
+    return nil
+end
+
+function IsTreeReady(tile)
+    if not UseTreeReady then return true, 0, "disabled" end
+    if not tile then return false, 0, "no tile" end
+    local extra = tile.extra
+    if extra and extra.type == 4 then
+        if extra.ready == true then return true, 0, "ready" end
+        return false, extra.remaining or 0, "growing"
+    end
+    return false, 0, "no data"
+end
+
+function CountHarvestTiles(tiles)
+    if not tiles then return 0, 0, 0 end
+    local done, ready, waiting = 0, 0, 0
+    for _, t in ipairs(tiles) do
+        local tile = SafeTile(t.x, t.y)
+        if tile then
+            if tile.fg == SeedID then
+                if IsTreeReady(tile) then ready = ready + 1
+                else waiting = waiting + 1 end
+            else
+                done = done + 1
+            end
+        end
+    end
+    return done, ready, waiting
+end
+
+function SafeRaw(pkt)
+    if not Online() then return false end
+    return pcall(SendPacketRaw, false, pkt)
+end
+
+function SafeSend(t, str)
+    if not InWorld() then return false end
+    return pcall(SendPacket, t, str)
+end
+
+function SafeChange(name, value)
+    if type(ChangeValue) ~= "function" then return end
+    pcall(ChangeValue, name, value)
+end
+
+function SleepStop(ms)
+    local left = ms
+    while left > 0 and ScriptRunning do
+        local step = left > 250 and 250 or left
+        Sleep(step)
+        left = left - step
+    end
+end
+
+function MyTile()
+    local ok, me = pcall(GetLocal)
+    if not ok or not me or not me.pos then return nil, nil end
+    return math.floor(me.pos.x / 32), math.floor(me.pos.y / 32)
+end
+
+function GetGems()
+    local ok, g = pcall(function()
+        local fn = GetPlayerInfo or GetPlayerItems
+        local p = fn and fn()
+        return p and p.gems or 0
+    end)
+    return ok and tonumber(g) or 0
+end
+
+function inv(id)
+    local ok, list = pcall(GetInventory)
+    if not ok or type(list) ~= "table" then return 0 end
+    for _, item in pairs(list) do
+        if item.id == id then return item.amount end
+    end
+    return 0
+end
+
+function wrenchMe()
+    local ok, me = pcall(GetLocal)
+    if not ok or not me then return end
+    pcall(SendPacket, 2, "action|wrench\n|netid|" .. tostring(me.netid))
+end
+
+function ObjectsList()
+    if type(Client) == "table" and type(Client.GetObjects) == "function" then
+        local ok, list = pcall(Client.GetObjects)
+        if ok and type(list) == "table" then
+            local out = {}
+            for _, o in pairs(list) do
+                local ox, oy
+                if o.pos then ox, oy = o.pos.x, o.pos.y
+                else ox, oy = o.x, o.y end
+                out[#out + 1] = {
+                    id = o.id or o.itemID or o.item_id,
+                    amount = o.amount or o.count or o.quantity or 1,
+                    oid = o.oid,
+                    pos = (ox and oy) and { x = ox, y = oy } or nil,
+                }
+            end
+            return out
+        end
+    end
+    if type(GetObjectList) == "function" then
+        local ok, list = pcall(GetObjectList)
+        if ok and type(list) == "table" then return list end
+    end
+    return {}
+end
+
+function GetMag(a, b)
+    local tile = {}
+    local w = GetWorld()
+    local wx = tonumber(w and w.width) or 199
+    local wy = tonumber(w and w.height) or 199
+    local ex = math.min(a, wx - 1)
+    local ey = math.min(b, wy - 1)
+    for y = 0, ey do
+        for x = 0, ex do
+            local ok, t = pcall(GetTile, x, y)
+            if ok and t and t.fg == 5638 and t.bg == BackgroundID then
+                table.insert(tile, { x = x, y = y })
+            end
+        end
+    end
+    return tile
+end
+
+function ScanMag()
+    if not InWorld() then Mag = {} return end
+    local w = GetWorld()
+    local wx = tonumber(w and w.width) or 0
+    local wy = tonumber(w and w.height) or 0
+    if wx <= 0 or wy <= 0 then
+        Mag = {}
+        Log("`4World size not available, cannot scan magplants.")
+        return
+    end
+    local ok, result = pcall(GetMag, math.min(wx - 1, 209), math.min(wy - 1, 209))
+    Mag = ok and result or {}
+    Now = 1
+    Log("Found " .. tostring(#Mag) .. " magplants (bg=" .. tostring(BackgroundID) .. ", world " .. wx .. "x" .. wy .. ")")
+end
+
+function GetFarm()
+    local tiles = {}
+    for x = MirrorPlant and PlantX or 0, MirrorPlant and 0 or PlantX, MirrorPlant and -10 or 10 do
+        for y = MirrorPlant and StartY or PlantY, MirrorPlant and PlantY or StartY, MirrorPlant and 2 or -2 do
+            local tile1 = SafeTile(x, y)
+            local tile2 = SafeTile(x, y + 1)
+            local tilefg = tile1 and tile1.fg or -1
+            local tileb = tile2 and tile2.fg or -1
+            if 0 ~= tileb and (tilefg == SeedID or 0 == tilefg) then
+                table.insert(tiles, { x = x, y = y })
+            end
+        end
+    end
+    return tiles
+end
+
+function GetTree(int)
+    if not InWorld() then return 0 end
+    local ok, count = pcall(function()
+        local c = 0
+        for _, tile in pairs(FarmTiles or {}) do
+            local t = GetTile(tile.x, tile.y)
+            local fg = t and t.fg or -1
+            if int then
+                if fg == SeedID then c = c + 1 end
+            else
+                if t and fg == 0 then c = c + 1 end
+            end
+        end
+        return c
+    end)
+    return ok and count or 0
+end
+
+function GetHarvest()
+    local tiles = {}
+    for x = MirrorPlant and PlantX or 0, MirrorPlant and 0 or PlantX, MirrorPlant and -PlantFar or PlantFar do
+        for i = 1, 2 do
+            for y = MirrorPlant and StartY or PlantY, MirrorPlant and PlantY or StartY, MirrorPlant and 2 or -2 do
+                local tile1 = SafeTile(x, y)
+                local tile2 = SafeTile(x, y + 1)
+                local tilefg = tile1 and tile1.fg or -1
+                local tileb = tile2 and tile2.fg or -1
+                if 0 ~= tileb and (tilefg == SeedID or 0 == tilefg) then
+                    table.insert(tiles, { x = x, y = y })
+                end
+            end
+        end
+    end
+    return tiles
+end
+
+function GetVertical()
+    local tiles = {}
+    for x = MirrorPlant and PlantX or 0, MirrorPlant and 0 or PlantX, MirrorPlant and -PlantFar or PlantFar do
+        for i = 1, 2 do
+            for y = MirrorPlant and StartY or PlantY, MirrorPlant and PlantY or StartY, MirrorPlant and 2 or -2 do
+                local tile1 = SafeTile(x, y)
+                local tile2 = SafeTile(x, y + 1)
+                local tilefg = tile1 and tile1.fg or -1
+                local tileb = tile2 and tile2.fg or -1
+                if 0 ~= tileb and (tilefg == SeedID or 0 == tilefg) then
+                    table.insert(tiles, { x = x, y = y })
+                end
+            end
+        end
+    end
+    return tiles
+end
+
+function DoConsume()
+    if not Online() then return end
+    local cx, cy = MyTile()
+    if not cx then return end
+    local Lucky = {528, 1056}
+    for _, item in pairs(Lucky) do
+        SafeRaw({
+            type = 3, value = item,
+            px = cx, py = cy,
+            x = cx * 32, y = cy * 32
+        })
+        Sleep(500)
+    end
+    Log(string.format("Auto Consume! On Position X : `2%d, `1Y : `2%d", cx, cy))
+end
+
+function CheckConsume()
+    if clover then
+        local cx, cy = MyTile()
+        if not cx then return end
+        Log("Lucky buff expired, consuming Clover / Songpyeon...")
+        if Online() then
+            local ok, me = pcall(GetLocal)
+            if ok and me then
+                pcall(SendVariantList, {
+                    [0] = "OnSetPos",
+                    [1] = { x = cx * 32, y = cy * 32 }
+                }, me.netid)
+            end
+        end
+        Sleep(500)
+        DoConsume()
+    end
+end
+
+UWS = pcall(inv) and inv(12600) or 0
+ConsumableID = {12600, 12600}
+ghost = true
+
+function AutoTakeConsumables()
+    if (os and os.time() or 0) < (TakeUWSRetryAt or 0) then return end
+    for _, cid in ipairs(ConsumableID) do
+        if inv(cid) < 1 then
+            local attempts = 0
+            Log("UWS is out, going to get more...")
+            repeat
+                attempts = attempts + 1
+                if not InWorld() or not ScriptRunning then return end
+                local took = false
+                if UseVending then
+                    Log("Buying UWS from vending at X: " .. tostring(VendingX) .. ", Y: " .. tostring(VendingY))
+                    TelePath(VendingX, VendingY)
+                    SafeRaw({ type = 3, value = 32, px = VendingX, py = VendingY, x = VendingX * 32, y = VendingY * 32 })
+                    Sleep(200)
+                    SafeSend(2, "action|dialog_return\ndialog_name|vend_edit\nx|" .. VendingX .. "|\ny|" .. VendingY .. "|\nbuttonClicked|pullstock\n\n")
+                    Sleep(500)
+                    SafeSend(2, "action|dialog_return\ndialog_name|vend_buyconfirm|\nx|" .. VendingX .. "|\ny|" .. VendingY .. "|\nbuyamount|250|\n")
+                    if inv(cid) > 0 then
+                        Log("`2Successfully Take UWS!... ID=" .. cid)
+                        took = true
+                    end
+                    Sleep(DelayTake)
+                    break
+                else
+                    for _, o in pairs(ObjectsList()) do
+                        if o.id == cid and o.pos then
+                            Log("Found UWS on the floor, picking it up...")
+                            Sleep(1000)
+                            SafeSend(2, [[
+action|respawn
+]])
+                            Sleep(DelayEntering)
+                            TelePath(math.floor(o.pos.x / 32), math.floor(o.pos.y / 32))
+                            Sleep(DelayTake)
+                            if ghost then SafeSend(2, "action|input\n|text|/ghost") ghost = false end
+                            assert(EditToggle('Ghost Fly', false))
+                            Sleep(DelayTake)
+                            if inv(cid) > 0 then
+                                Log("`2Successfully Take UWS!... ID=" .. cid)
+                                took = true
+                                assert(EditToggle('Ghost Fly', true))
+                            end
+                            Sleep(2000)
+                            if not ghost then SafeSend(2, "action|input\n|text|/ghost") ghost = true end
+                            Sleep(DelayTake)
+                            break
+                        end
+                    end
+                end
+                if not took then Sleep(1000) end
+            until inv(cid) >= 1 or attempts >= 15
+            if inv(cid) < 1 and not UseVending then
+                Log("`4Could not find UWS after " .. attempts .. " attempts. Will retry in 5 minutes.")
+                TakeUWSRetryAt = (os and os.time() or 0) + 300
+            end
+        end
+    end
+end
+
+function Scanning()
+    if not Online() or not ScriptRunning then return end
+    if Plant then
+        Plant = false
+        CheckLand = GetTree(false)
+        MissTreeE = MissTree / 10
+        if CheckLand <= MissTreeE then
+            if UseUWS then
+                if inv(12600) <= 0 then
+                    if TakeUWS then
+                        Log("[INFO] UWS is empty. Auto-taking UWS before harvest...")
+                        while inv(12600) <= 0 and ScriptRunning do
+                            AutoTakeConsumables()
+                            if inv(12600) > 0 then break end
+                            LogEvery("uws_wait", 60, "[INFO] Waiting for UWS (auto-take retry cooldown)...")
+                            SleepStop(30000)
+                        end
+                        if not ScriptRunning then return end
+                        if inv(12600) <= 0 then
+                            Log("[WARN] Cannot obtain UWS. Harvest postponed.")
+                            if WebhookPTHT then Safe("UWSOutWebhook", UWSOutWebhook) end
+                            SleepStop(60000)
+                            Plant = true
+                            return
+                        end
+                        Log("[INFO] UWS obtained. Resuming harvest.")
+                    else
+                        Log("[WARN] UWS is empty! Please refill your UWS. Harvest postponed.")
+                        if WebhookPTHT then Safe("UWSOutWebhook", UWSOutWebhook) end
+                        local lastWarn = (os and os.time() or 0)
+                        while inv(12600) <= 0 and ScriptRunning do
+                            SleepStop(5000)
+                            local now = (os and os.time() or 0)
+                            if now - lastWarn >= 120 then
+                                lastWarn = now
+                                Log("[WARN] Still waiting for UWS to be refilled...")
+                            end
+                        end
+                        if not ScriptRunning then return end
+                        Log("[INFO] UWS refilled. Resuming harvest.")
+                    end
+                end
+                SprayUWS = SprayUWS + 1
+                Log(("Planting finished (empty tiles left: %d). Using UWS #%d..."):format(CheckLand, SprayUWS))
+                SafeSend(2, [[
+action|dialog_return
+dialog_name|ultraworldspray]])
+                if WebhookPTHT then
+                    UsedUWS = PTHT + 1
+                    Safe("UseUWSWebhook", UseUWSWebhook)
+                end
+                if AutoRespawn then
+                    Log("Respawning after UWS...")
+                    SafeSend(2, [[
+action|respawn
+]])
+                else
+                    TelePath(0, PlantY)
+                end
+                Sleep(500)
+                if LoopBuyCheats then
+                    Log("Buying cheats...")
+                    pcall(SendPacket, 2, [[
+action|dialog_return
+dialog_name|buycheat
+dialog_name|cheats
+buttonClicked|1
+]])
+                end
+                SleepStop(DelayUWS)
+                Harvest = true
+            else
+                Log(("Planting finished (empty tiles left: %d). Waiting for trees to grow (no UWS)..."):format(CheckLand))
+                if AutoRespawn then
+                    Log("Respawning...")
+                    SafeSend(2, [[
+action|respawn
+]])
+                    SleepStop(3000)
+                else
+                    TelePath(199, PlantY)
+                end
+                SleepStop(DelayUWS)
+                Plant = true
+            end
+        else
+            Plant = true
+        end
+        SleepStop(MirrorPlant and 2000 or 500)
+    elseif Harvest then
+        local totalH = #HarvestTiles
+        local done, ready, waiting = CountHarvestTiles(HarvestTiles)
+        if done < totalH then
+            LogEvery("harvest_status", 5,
+                ("[Harvest] Result: %d/%d done, %d still growing (switching to Plant)")
+                :format(done, totalH, waiting))
+        else
+            Log("[Harvest] All tiles harvested.")
+        end
+        Harvest = false
+        Plant = true
+        if WebhookPTHT then Safe("SendInfoPTHT", SendInfoPTHT) end
+        SleepStop(MirrorPlant and 2000 or 500)
+    end
+end
+
+function GetRemoteFn()
+    if not Online() or not ScriptRunning then return end
+    if not Mag or not Mag[Now] then return end
+    local m = Mag[Now]
+    LogOnce("takeremote", ("Taking remote from Magplant #%d/%d at X: %d, Y: %d"):format(Now, #Mag, m.x, m.y))
+    TelePath(m.x, m.y)
+    Sleep(200)
+    SafeRaw({
+        type = 3, value = 32,
+        px = m.x, py = m.y,
+        x = m.x * 32, y = m.y * 32
+    })
+    Sleep(500)
+    if TakeRemote then
+        TakeRemote = false
+        SafeSend(2, [[
+action|dialog_return
+dialog_name|magplant_edit
+x|]] .. m.x .. [[
+|
+y|]] .. m.y .. [[
+|
+buttonClicked|getRemote]])
+        Sleep(1000)
+    end
+end
+
+rangeTrigger = 500
+function MoveAboveAndWait(tx, ty, rangeTrigger, timeout_ms)
+    rangeTrigger = 500
+    timeout_ms = timeout_ms or 5000
+    local sleep_interval = 200
+    if type(TelePath) == "function" then
+        pcall(function() TelePath(tx, ty - 1, rangeTrigger) end)
+    end
+    local waited = 0
+    while waited < timeout_ms and InWorld() do
+        Sleep(sleep_interval)
+        waited = waited + sleep_interval
+        local lx, ly = MyTile()
+        if lx then
+            if lx == tx and (ly == ty - 1 or ly == ty) then return true end
+        end
+    end
+    return false
+end
+
+function GoPath(t, s, v, x, y)
+    if not InWorld() then return end
+    SafeRaw({ type = t, state = s, value = v, px = x, py = y, x = x * 32, y = y * 32 })
+    if t == nil then
+        local ok, me = pcall(GetLocal)
+        if ok and me then
+            pcall(SendVariantList, { [0] = "OnSetPos", [1] = { x = x * 32, y = y * 32 } }, me.netid)
+        end
+    end
+end
+
+function gOgOPath(x, y)
+    GoPath(nil, nil, nil, x, y)
+    GoPath(3, 1, 0, x, y)
+end
+
+function GetPath(x, y)
+    GoPath(nil, nil, nil, x, y)
+end
+
+function TelePath(tx, ty)
+    if not InWorld() then return end
+    local okL, player = pcall(GetLocal)
+    if not okL or not player or not player.pos then return end
+    local px = math.floor(player.pos.x / 32)
+    local py = math.floor(player.pos.y / 32)
+    local distance = math.abs(px - tx) + math.abs(py - ty)
+    if distance <= 10 then ShortDelay = true
+    else ShortDelay = false end
+    if ShortDelay then return GetPath(tx, ty) end
+    local cx = player.pos.x // 32
+    local cy = player.pos.y // 32
+    if cx == tx and cy == ty then return end
+    local function sign(n) return (n > 0 and 1) or (n < 0 and -1) or 0 end
+    local stepSize = 2
+    local tryPer = 5
+    local maxSteps = (TELEPATH_MAX_STEPS and TELEPATH_MAX_STEPS > 0) and TELEPATH_MAX_STEPS or 500
+    local steps = 0
+    while (cx ~= tx or cy ~= ty) and InWorld() and ScriptRunning and steps < maxSteps do
+        steps = steps + 1
+        local dx, dy = tx - cx, ty - cy
+        local nx, ny = cx, cy
+        if math.abs(dx) >= math.abs(dy) then
+            nx = cx + sign(dx) * math.min(stepSize, math.abs(dx))
+        else
+            ny = cy + sign(dy) * math.min(stepSize, math.abs(dy))
+        end
+        gOgOPath(nx, ny)
+        local arrived = false
+        for i = 1, tryPer do
+            Sleep(ShortDelay and 0 or DelayLongPath)
+            if not InWorld() then return end
+            local p2 = GetLocal()
+            if p2 and p2.pos and (p2.pos.x // 32) == nx and (p2.pos.y // 32) == ny then
+                arrived = true
+                break
+            end
+        end
+        if arrived then cx, cy = nx, ny
+        else
+            local pcur = GetLocal()
+            if pcur and pcur.pos then
+                cx = pcur.pos.x // 32
+                cy = pcur.pos.y // 32
+            end
+        end
+    end
+end
+
+function Loop()
+    if not Online() or not ScriptRunning then return end
+    wrenchMe()
+    Sleep(100)
+    if AutoRespawn and not Harvest and not RemoteEmpty then
+        Log("Respawning (Auto Respawn)...")
+        SafeSend(2, [[
+action|respawn
+]])
+        Sleep(3000)
+    end
+    if TakeUWS then AutoTakeConsumables() end
+    if ConsumeLucky and not Plant then CheckConsume() end
+    if Ghost then
+        Log("Toggling ghost mode (/ghost)")
+        SafeSend(2, "action|input\n|text|/ghost")
+        Ghost = false
+    end
+    if ZigZagPTHT then
+        local tiles_list = (Plant and VerticalTiles) or HarvestTiles
+        if not tiles_list or #tiles_list == 0 then
+            Scanning()
+            return
+        end
+        local cols = {}
+        for _, t in ipairs(tiles_list) do
+            cols[t.x] = cols[t.x] or {}
+            table.insert(cols[t.x], { x = t.x, y = t.y })
+        end
+        local x_keys = {}
+        for x, _ in pairs(cols) do table.insert(x_keys, x) end
+        table.sort(x_keys)
+        if MirrorPlant then
+            table.sort(x_keys, function(a, b) return a > b end)
+        end
+        local sent_tiles = {}
+        for col_idx, x in ipairs(x_keys) do
+            if not Online() or RemoteEmpty or not ScriptRunning then return end
+            local col_tiles = cols[x]
+            table.sort(col_tiles, function(a, b) return a.y < b.y end)
+            local ordered = {}
+            local seen_local = {}
+            local direction_down = Harvest and false or (col_idx % 2 == 0)
+            if direction_down then
+                for i = 1, #col_tiles do
+                    local ky = col_tiles[i].x .. "," .. col_tiles[i].y
+                    if not seen_local[ky] then
+                        seen_local[ky] = true
+                        ordered[#ordered + 1] = col_tiles[i]
+                    end
+                end
+            else
+                for i = #col_tiles, 1, -1 do
+                    local ky = col_tiles[i].x .. "," .. col_tiles[i].y
+                    if not seen_local[ky] then
+                        seen_local[ky] = true
+                        ordered[#ordered + 1] = col_tiles[i]
+                    end
+                end
+            end
+            if Plant then
+                CheckLand = GetTree(false)
+                MissTreeE = MissTree / 10
+                if CheckLand <= MissTreeE then
+                    Scanning()
+                    Log("MissTree Reached! Scanning...")
+                    Sleep(1000)
+                    return
+                end
+            end
+            local modeNow = Plant and "P" or "H"
+            if last_col ~= x or last_mode ~= modeNow then
+                local startY = direction_down and ordered[1].y or ordered[#ordered].y
+                Log(string.format("%s At Position X:`2 %d`1 Y:`2 %d", Plant and "Planting" or "Harvesting", x, startY))
+                last_col = x
+                last_mode = modeNow
+            end
+            for _, tile in ipairs(ordered) do
+                if not Online() or RemoteEmpty or not ScriptRunning then return end
+                if pendingcheat and Harvest then
+                    pendingcheat = false
+                    Sleep(2000)
+                    Log("Re-applying cheat settings after buying cheats...")
+                    SafeSend(2, [[
+action|dialog_return
+dialog_name|cheats
+check_gems|1
+check_autoremote|]] .. (CheckRemote or 0) .. [[
+
+check_lonely|]] .. (CheckLonely or 0) .. [[
+]])
+                    return
+                end
+                if PauseAfterKick then
+                    PauseAfterKick = false
+                    Log("Pausing after kick...")
+                    return
+                end
+                local key = tile.x .. "," .. tile.y
+                if not sent_tiles[key] then
+                    local tileinfo = SafeTile(tile.x, tile.y)
+                    local tilefg1 = tileinfo and tileinfo.fg or -1
+                    local canAct = false
+
+                    if Plant and tilefg1 == 0 then
+                        canAct = true
+                    elseif Harvest and tilefg1 == SeedID then
+                        local isReady, remaining, status = IsTreeReady(tileinfo)
+                        if isReady then
+                            canAct = true
+                        else
+                            LogEvery("notready_"..tile.x.."_"..tile.y, 60,
+                                string.format("[Tree] (%d,%d) not ready [%s], %ds left",
+                                    tile.x, tile.y, status, remaining))
+                        end
+                    end
+
+                    if canAct then
+                        TelePath(tile.x, tile.y)
+                        Sleep(Plant and DelayPlant or DelayHarvest)
+                        tileinfo = SafeTile(tile.x, tile.y)
+                        tilefg1 = tileinfo and tileinfo.fg or -1
+
+                        local stillValid = false
+                        if Plant and tilefg1 == 0 then
+                            stillValid = true
+                        elseif Harvest and tilefg1 == SeedID then
+                            if IsTreeReady(tileinfo) then stillValid = true end
+                        end
+
+                        if stillValid then
+                            SendPacketRaw(false, { state = 32, x = tile.x * 32, y = tile.y * 32 })
+                            Sleep(10)
+                            SafeRaw({
+                                type = 3,
+                                value = Plant and 5640 or 18,
+                                state = 32,
+                                x = tile.x * 32,
+                                y = tile.y * 32,
+                                px = tile.x,
+                                py = tile.y
+                            })
+                            Sleep(20)
+                        end
+                        sent_tiles[key] = true
+                    else
+                        sent_tiles[key] = true
+                    end
+                end
+                if MagplantIsEmpty >= 200 then
+                    Log(("Magplant #%d is empty, switching to the next one."):format(Now))
+                    MagplantIsEmpty = 0
+                    Now = Now < #Mag and Now + 1 or 1
+                    RemoteEmpty = true
+                    return
+                end
+            end
+        end
+    end
+    if not InWorld() then
+        return
+    else
+        Scanning()
+        if Plant and PTHT ~= SprayUWS then
+            if UseUWS then
+                PTHT = PTHT + 1
+                Log("Progress: `b[`1" .. PTHT .. "`0/`1" .. TotalPTHT .. "`b]")
+            end
+        end
+    end
+end
+
+function SendWebhook(url, data)
+    if not url or url == "" or not data then return false end
+    if type(MakeRequest) == "function" then
+        local ok = pcall(MakeRequest, url, "POST",
+            {["Content-Type"] = "application/json"}, data)
+        if ok then return true end
+        Log("[WARN] MakeRequest failed.")
+    end
+    if type(Http) == "table" and type(Http.Post) == "function" then
+        local ok = pcall(Http.Post, url, data,
+            {["Content-Type"] = "application/json"})
+        if ok then return true end
+    end
+    if type(syn) == "table" and type(syn.request) == "function" then
+        local ok = pcall(syn.request, {
+            Url = url, Method = "POST",
+            Headers = {["Content-Type"] = "application/json"},
+            Body = data
+        })
+        if ok then return true end
+    end
+    Log("[WARN] No HTTP API available for webhook.")
+    return false
+end
+
+function FTime(sec)
+    if sec == nil then return "0 second" end
+    sec = tonumber(sec) or 0
+    local days = math.floor(sec / 86400)
+    local hours = math.floor(sec % 86400 / 3600)
+    local minutes = math.floor(sec % 3600 / 60)
+    local seconds = math.floor(sec % 60)
+    if days > 0 then return string.format("%sd %sh %sm %ss", days, hours, minutes, seconds)
+    elseif hours > 0 then return string.format("%sh %sm %ss", hours, minutes, seconds)
+    elseif minutes > 0 then return string.format("%sm %ss", minutes, seconds)
+    elseif seconds >= 0 then return string.format("%ss", seconds) end
+end
+
+function FNum(num)
+    num = tonumber(num) or 0
+    if num >= 1.0E9 then return string.format("%.2fB", num / 1.0E9)
+    elseif num >= 1000000.0 then return string.format("%.1fM", num / 1000000.0)
+    elseif num >= 1000.0 then return string.format("%.0fK", num / 1000.0)
+    else return tostring(num) end
+end
+
+function DonePTHT()
+    pcall(function()
+        local payload = [[
+{"embeds":[{"title":"<a:verifieds:1407221429568536616> PTHT LOG","color":3066993,"fields":[{"name":"Status: ALL PTHT DONE!","value":"**]] .. (Nick or "?") .. [[** Just Finished ]] .. tostring(SprayUWS) .. [[ / ]] .. tostring(TotalPTHT) .. [[ PTHT!","inline":false}],"footer":{"text":"Creative Growtopia"},"thumbnail":{"url":"http://cdn.discordapp.com/attachments/1390899100668399666/1396485265161195653/dederika_store.png"}}]}
+]]
+        SendWebhook(WebhookUrl, payload)
+    end)
+end
+
+function UseUWSWebhook()
+    pcall(function()
+        local payload = [[
+{"embeds":[{"title":"<a:verifieds:1407221429568536616> PTHT LOG","color":3066993,"fields":[{"name":"Status: Using UWS...","value":"**]] .. (Nick or "?") .. [[** Just Used **]] .. tostring(UsedUWS) .. [[** UWS!","inline":false}],"footer":{"text":"Creative Growtopia"},"thumbnail":{"url":"http://cdn.discordapp.com/attachments/1390899100668399666/1396485265161195653/dederika_store.png"}}]}
+]]
+        SendWebhook(WebhookUrl, payload)
+    end)
+end
+
+function UWSOutWebhook()
+    pcall(function()
+        if not WebhookPTHT then return end
+        local payload = [[
+{"embeds":[{"title":"<a:warning:1370780755172528168> PTHT LOG","color":16753920,"fields":[{"name":"Status: UWS IS EMPTY!","value":"**]] .. (Nick or "?") .. [[** Is Out Of UWS! Harvest Postponed. Please Refill UWS.","inline":false}],"footer":{"text":"Creative Growtopia"},"thumbnail":{"url":"http://cdn.discordapp.com/attachments/1390899100668399666/1396485265161195653/dederika_store.png"}}]}
+]]
+        SendWebhook(WebhookUrl, payload)
+    end)
+end
+
+function ReconnectedWebhook()
+    pcall(function()
+        if not (WebhookPTHT and WebhookReconnect) then return end
+        local payload = [[
+{"embeds":[{"title":"<a:verifieds:1407221429568536616> PTHT LOG","color":3066993,"fields":[{"name":"Status: Success Reconnect!","value":"**]] .. (Nick or "?") .. [[** Now Is In **]] .. (WorldName or "?") .. [[**","inline":false}],"footer":{"text":"Creative Growtopia"},"thumbnail":{"url":"http://cdn.discordapp.com/attachments/1390899100668399666/1396485265161195653/dederika_store.png"}}]}
+]]
+        SendWebhook(WebhookUrl, payload)
+    end)
+end
+
+function ReconnectingWebhook()
+    pcall(function()
+        if not (WebhookPTHT and WebhookReconnect) then return end
+        local payload = [[
+{"embeds":[{"title":"<a:warning:1370780755172528168> PTHT LOG","color":15158332,"fields":[{"name":"Status: Reconnecting...","value":"**]] .. (Nick or "?") .. [[** Is Disconnected!","inline":false}],"footer":{"text":"Creative Growtopia"},"thumbnail":{"url":"http://cdn.discordapp.com/attachments/1390899100668399666/1396485265161195653/dederika_store.png"}}]}
+]]
+        SendWebhook(WebhookUrl, payload)
+    end)
+end
+
+function SendInfoPTHT()
+    pcall(function()
+        local Gems = GetGems()
+        local Songpyeon = inv(1056)
+        local Clover = inv(528)
+        local uwsCount = inv(12600)
+        PTHT_durations = PTHT_durations or {}
+        PTHT_startTime = PTHT_startTime or (os and os.time() or 0)
+        local duration = (os and os.time() or 0) - PTHT_startTime
+        table.insert(PTHT_durations, duration)
+        PTHT_startTime = os and os.time() or 0
+        Log("Sending PTHT status webhook (cycle time " .. FTime(duration) .. ")...")
+        local payload = ([[
+{"embeds":[
+  {
+    "title":"<a:verifieds:1407221429568536616> PTHT LOG",
+    "fields":[
+      {"name":"<:yes:977348158692671528> Account","value":"%s","inline":false},
+      {"name":"<:jammed:1412036430783582208> Information","value":"%s","inline":false},
+      {"name":"<:magplant:1380675170603237428> Magplant","value":"%d / %d","inline":false},
+      {"name":"<:pog:1370786628443963474> PTHT Count","value":"%d / %d","inline":false},
+      {"name":"<:antidote:1412039873950519348> Consumables","value":"%d <:songpyeon:1412036404292223108> %d <:clover:1412036362735190048>","inline":false},
+      {"name":"<:gems:1378917469082751067> Current Gems","value":"%s","inline":false},
+      {"name":"<:uws:1412036276781056092> UWS","value":"%d !","inline":false},
+      {"name":"<:globe:1419659253270052936> Avg. Time PTHT","value":"%s","inline":false},
+      {"name":"<:time:1375787792285564988> Uptime","value":"%s","inline":false}
+    ],
+    "footer":{"text":"Script Made By Dederika (Creative Growtopia)"},
+    "thumbnail":{"url":"http://cdn.discordapp.com/attachments/1390899100668399666/1396485265161195653/dederika_store.png"}
+  }
+]}
+]]):format(
+            Nick or "?", WorldName or "?",
+            tonumber(Now) or 0, #Mag,
+            tonumber(SprayUWS) or 0, tonumber(TotalPTHT) or 0,
+            tonumber(Songpyeon) or 0, tonumber(Clover) or 0,
+            FNum(Gems), tonumber(uwsCount) or 0,
+            FTime(duration),
+            FTime((os and os.time() or 0) - (StartTime or os and os.time() or 0))
+        )
+        SendWebhook(WebhookUrl, payload)
+    end)
+end
+
+local function onvariant_impl(var)
+    local ev = var[0]
+    local v1 = type(var[1]) == "string" and var[1] or ""
+    local v2 = type(var[2]) == "string" and var[2] or ""
+    if not InWorld() then return false end
+    if v1:find("backpack slots.") then
+        if v1:find("Ghost in the shell") then Ghost = false else Ghost = true end
+        if v1:find("Lucky!") then clover = false else clover = true end
+        if v1:find("Cheater") then cheat = false else cheat = true end
+        LogEvery("status", 20, ("Buff status: Ghost=%s, Lucky=%s, Cheater=%s"):format(
+            Ghost and "OFF" or "ON", clover and "OFF" or "ON", cheat and "OFF" or "ON"))
+        return false
+    elseif (ev == "OnConsoleMessage" and v1:find("boringness.")) or cheat then
+        LogEvery("buycheat", 30, "Cheat expired, buying cheats...")
+        pcall(SendPacket, 2, [[
+action|dialog_return
+dialog_name|buycheat
+dialog_name|cheats
+buttonClicked|1
+]])
+        cheat = false
+        pendingcheat = true
+    elseif ev == "OnConsoleMessage" and v1:find("Cheater") then
+        pcall(SendPacket, 2, [[
+action|dialog_return
+dialog_name|cheats
+check_gems|1
+check_autoremote|]] .. (CheckRemote or 0) .. [[
+
+check_lonely|]] .. (CheckLonely or 0) .. [[
+]])
+    elseif ev == "OnTalkBubble" and v2:find("The MAGPLANT 5000 is empty") then
+        MagplantIsEmpty = (MagplantIsEmpty or 0) + 6
+    elseif ev == "OnTalkBubble" and v2:find("You received a MAGPLANT 5000 Remote") then
+        Log(("Remote received from Magplant #%d"):format(Now or 0))
+        ResetLogOnce("takeremote")
+        GetRemoteIs = true
+    elseif ev == "OnDialogRequest" and RemoteEmpty then
+        if v1:find("Seed") then
+            if v1:find("ACTIVE") then TakeRemote = true end
+        else
+            Log(("Magplant #%d has no seeds, skipping."):format(Now or 0))
+            Now = Now < #Mag and Now + 1 or 1
+        end
+        if v1:find("DISABLED") then
+            Log(("Magplant #%d is disabled, skipping."):format(Now or 0))
+            Now = Now < #Mag and Now + 1 or 1
+        end
+        if v1:find("The machine is disabled.") then
+            Log(("Magplant #%d is disabled, skipping."):format(Now or 0))
+            Now = Now < #Mag and Now + 1 or 1
+        end
+    elseif ev == "OnConsoleMessage" and v1:find("for cheating of type:") then
+        if v1:find(Nick or "", 1, true) then
+            PauseAfterKick = true
+            Kicked = (Kicked or 0) + 1
+            Log("`4Kicked for cheating (speedhack). Count: " .. tostring(Kicked))
+            if Kicked >= 2 then
+                Kicked = 0
+                Log("`4Warning! You always get speedhack, please set DelayPlant higher")
+            end
+        end
+    end
+    return false
+end
+
+function onvariant(var)
+    local ok, res = pcall(onvariant_impl, var)
+    if not ok then
+        Log("`4onvariant error: " .. tostring(res))
+        return false
+    end
+    return res
+end
+
+function Entering()
+    if not InWorld() then
+        Log("`4Disconnected! Reconnecting...")
+        if WebhookPTHT and WebhookReconnect then ReconnectingWebhook() end
+        SleepStop(2300)
+        local attempts = 0
+        while ScriptRunning and not InWorld() do
+            attempts = attempts + 1
+            Log(("Back To `0%s (attempt #%d)"):format(tostring(WorldName), attempts))
+            pcall(SendPacket, 3, [[
+action|join_request
+name|]] .. tostring(WorldName) .. [[
+|
+invitedWorld|0]])
+            SleepStop(15000)
+        end
+        if not ScriptRunning or not InWorld() then return end
+        Log("`2Successfully Join World")
+        if WebhookPTHT and WebhookReconnect then ReconnectedWebhook() end
+        pcall(wrenchMe)
+        SleepStop(1400)
+        Ghost = false
+        clover = false
+        cheat = false
+        pendingcheat = false
+        PauseAfterKick = false
+        MagplantIsEmpty = 0
+        GetRemoteIs = false
+        RemoteEmpty = true
+        PendingLoop = false
+        last_col = nil
+        last_mode = nil
+        ResetLogOnce("takeremote")
+        if Radio then
+            pcall(SendPacket, 2, [[
+action|input
+|text|/radio]])
+            SleepStop(2000)
+        end
+    end
+    local okW, w = pcall(GetWorld)
+    if okW and w ~= nil and WorldName then
+        local cur = tostring(w.name or ""):upper()
+        if cur ~= "" and cur ~= tostring(WorldName):upper() then
+            Log("`4Invalid World. Going back to " .. tostring(WorldName))
+            if WebhookPTHT and WebhookReconnect then ReconnectingWebhook() end
+            SleepStop(2300)
+            local attempts = 0
+            while ScriptRunning and not InWorld() do
+                attempts = attempts + 1
+                Log(("Back To `0%s (attempt #%d)"):format(tostring(WorldName), attempts))
+                pcall(SendPacket, 3, [[
+action|join_request
+name|]] .. tostring(WorldName) .. [[
+|
+invitedWorld|0]])
+                SleepStop(15000)
+            end
+            if not ScriptRunning or not InWorld() then return end
+            Log("`2Successfully Join World")
+            if WebhookPTHT and WebhookReconnect then ReconnectedWebhook() end
+            pcall(wrenchMe)
+            SleepStop(1400)
+            RemoteEmpty = true
+            GetRemoteIs = false
+            PendingLoop = false
+            last_col = nil
+            last_mode = nil
+        end
+    end
+    if Ghost then
+        Log("Toggling ghost mode (/ghost)")
+        SafeSend(2, "action|input\n|text|/ghost")
+        Sleep(100)
+        wrenchMe()
+    end
+    if RemoteEmpty then
+        Sleep(800)
+        if not GetRemoteIs then
+            GetRemoteFn()
+        else
+            GetRemoteIs = false
+            RemoteEmpty = false
+            PendingLoop = true
+        end
+    end
+    if AutoRespawn and PendingLoop then
+        SafeChange("[C] Modfly", false)
+        SafeChange("[C] Modfly v2", false)
+        if MoveAboveAndWait(PointX, PointY, rangeTrigger, 5000) then
+            Log("Arrived at CheckPoint: enabling Loop PTHT.")
+            PendingLoop = false
+            Sleep(1000)
+            SafeChange("[C] Modfly", true)
+        else
+            if InWorld() then
+                Log("Finding CheckPoint XY.. (failed to arrive)")
+                Sleep(2000)
+            end
+        end
+    end
+    Loop()
+end
+
+function StartPTHT(myToken)
+    assert(EditToggle('Tile Prediction', true))
+    assert(EditToggle('Ghost Fly', true))
+    myToken = myToken or RunToken
+    if not InWorld() then
+        Log("`4Please enter a world before starting PTHT!")
+        TextOverlay("`4Please enter a world before starting PTHT!")
+        return
+    end
+
+    if PlantY == 0 then
+        local okM, me = pcall(GetLocal)
+        if okM and me and me.pos then
+            PlantY = math.floor(me.pos.y / 32)
+            Log("Auto-set PlantY to " .. PlantY .. " (from current position)")
+        end
+    end
+
+    ScanMag()
+    if not Mag or #Mag == 0 then
+        Log("`7Please Set Magplant Background (currently: " .. tostring(BackgroundID) .. ")")
+        TextOverlay("`4No Magplant found! Check BackgroundID.")
+        return
+    end
+    if SeedID == 0 or not SeedID then
+        Log("`4Pot O' Gems Seed not found in item database!")
+        TextOverlay("`4Pot O' Gems Seed not found!")
+        return
+    end
+
+    PlantFar = UseMRAY and 10 or 1
+    StartY = (0 == (PlantY or 0) % 2) and 0 or 1
+    local okW, w = pcall(GetWorld)
+    local wx = (okW and w and tonumber(w.width)) or 0
+    if wx >= 210 then PlantX = 210
+    elseif wx >= 200 then PlantX = 200
+    elseif wx >= 150 then PlantX = 150
+    elseif wx >= 100 then PlantX = 100
+    elseif wx >= 30 then PlantX = 30
+    else PlantX = 0 end
+    PlantX = PlantX - PlantFar
+    pcall(function()
+        FarmTiles = GetFarm()
+        HarvestTiles = GetHarvest()
+        VerticalTiles = GetVertical()
+    end)
+    FarmTiles = FarmTiles or {}
+    HarvestTiles = HarvestTiles or {}
+    VerticalTiles = VerticalTiles or {}
+    Log("Farm setup | PlantX: " .. PlantX .. " | StartY: " .. StartY .. " | PlantFar: " .. PlantFar .. " | Farm tiles: " .. #FarmTiles .. " | Harvest tiles: " .. #HarvestTiles)
+
+    ZigZagPTHT = true
+    local okW2, w2 = pcall(GetWorld)
+    WorldName = (okW2 and w2 and w2.name) or "Unknown"
+    Log("`8Please Wait A Moment...")
+    Sleep(200)
+    MagplantIsEmpty = 0
+    Kicked = 0
+    CheckRemote = AutoRemote and 1 or 0
+    CheckLonely = Lonely and 1 or 0
+    local okM2, meNow = pcall(GetLocal)
+    Nick = (okM2 and meNow and meNow.name and tostring(meNow.name):gsub("`(%S)", ""):match("%S+")) or "Unknown"
+    StartTime = os and os.time() or 0
+    SprayUWS = StartCount or 0
+    RemoteEmpty = true
+    PTHT = StartCount or 0
+    Harvest = true
+    Plant = false
+    Ghost = false
+    PendingLoop = false
+    GetRemoteIs = false
+    last_col = nil
+    last_mode = nil
+    pcall(function() RemoveHooks() end)
+    AddHook("OnVariant", "onvariant", onvariant)
+    Now = 1
+    PTHT_durations = {}
+    PTHT_startTime = os and os.time() or 0
+    Log("Starting PTHT | World: " .. tostring(WorldName) .. " | Account: " .. tostring(Nick) .. " | Magplants: " .. #Mag)
+    Log("Tree ID: " .. tostring(SeedID) .. " (" .. GetItemNameById(SeedID) .. ") | Plant Y: " .. tostring(PlantY) .. " | Start: " .. tostring(StartCount) .. "/" .. tostring(TotalPTHT))
+    Log("Use UWS: " .. tostring(UseUWS) .. " | Mirror: " .. tostring(MirrorPlant) .. " | Auto Remote: " .. tostring(AutoRemote) .. " | Auto Respawn: " .. tostring(AutoRespawn) .. " | TreeReady: " .. tostring(UseTreeReady))
+    if AutoBuyCheats then
+        Log("Buying cheats...")
+        pcall(SendPacket, 2, [[
+action|dialog_return
+dialog_name|buycheat
+dialog_name|cheats
+buttonClicked|1
+]])
+        Sleep(2000)
+    end
+    Sleep(2000)
+    pcall(SendPacket, 2, [[
+action|dialog_return
+dialog_name|cheats
+check_gems|1
+check_autoremote|]] .. CheckRemote .. [[
+
+check_lonely|]] .. CheckLonely .. [[
+]])
+    Sleep(2000)
+    if Radio then
+        Log("Enabling radio (/radio)")
+        pcall(SendPacket, 2, [[
+action|input
+|text|/radio]])
+    end
+    SleepStop(DelayEntering)
+    if not ScriptRunning or RunToken ~= myToken then return end
+    Scanning()
+    Log("Scanning...")
+    Sleep(200)
+    if type(TotalPTHT) == "number" then
+        while ScriptRunning and RunToken == myToken do
+            local okLoop, errLoop = pcall(Entering)
+            if not okLoop then
+                Log("`4Loop error: " .. tostring(errLoop))
+                Sleep(2000)
+            end
+            if ScriptRunning and RunToken == myToken and PTHT == TotalPTHT then
+                Log("ALL PTHT TOTAL " .. PTHT .. "X IS DONE!")
+                Sleep(820)
+                if WebhookPTHT then Safe("DonePTHT", DonePTHT) end
+                break
+            end
+            Sleep(100)
+        end
+    else
+        Log("`9Set TotalPTHT > 0 to continue PTHT.")
+    end
+end
+
+ScriptRunning = false
+RunToken = 0
+Mag = Mag or {}
+FarmTiles = {}
+HarvestTiles = {}
+VerticalTiles = {}
+PlantFar = UseMRAY and 10 or 1
+StartY = (0 == (PlantY or 0) % 2) and 0 or 1
+
+if InWorld() then
+    ScriptRunning = true
+    RunToken = 1
+    StartPTHT(RunToken)
+else
+    Log("`4Please enter a world before running this script!")
+    TextOverlay("`4Please enter a world before running this script!")
+end
