@@ -1,0 +1,2926 @@
+if pcall==nil then
+  pcall=function(f, ... )return true,f( ... )
+  end
+end
+if ipairs==nil then
+  ipairs=function(t)local i=0 return function( )i=i+1 if t[i] ~=nil then
+    return i,t[i]
+  end
+end
+end
+end
+if table==nil then
+  table= { }
+end
+if table.concat==nil then
+  table.concat=function(t,sep)local s=(string.char())for i=1, #t do
+    if i>1 then
+      s=s.. (sep or(string.char()))
+    end
+    s=s..tostring(t[i] )
+  end
+  return s
+end
+end
+if math==nil then
+  math= { }
+end
+if math.floor==nil then
+  math.floor=function(x)return x- (x%1)
+  end
+end
+if math.min==nil then
+  math.min=function(a,b)if a<b then
+    return a
+  end
+  return b
+end
+end
+pcall(function()
+  if Client~=nil then
+    if AddHook==nil and Client.AddHook~=nil then
+      AddHook=function(...)return Client.AddHook(...)
+      end
+    end
+    if RemoveHook==nil and Client.RemoveHook~=nil then
+      RemoveHook=function(...)return Client.RemoveHook(...)
+      end
+    end
+    if SendPacket==nil and Client.SendPacket~=nil then
+      SendPacket=function(...)return Client.SendPacket(...)
+      end
+    end
+    if SendPacketRaw==nil and Client.SendPacketRaw~=nil then
+      SendPacketRaw=function(...)return Client.SendPacketRaw(...)
+      end
+    end
+    if SendVariant==nil and Client.SendVariant~=nil then
+      SendVariant=function(...)return Client.SendVariant(...)
+      end
+    end
+    if GetLocal==nil and Client.GetLocal~=nil then
+      GetLocal=function(...)return Client.GetLocal(...)
+      end
+    end
+    if GetInventory==nil and Client.GetInventory~=nil then
+      GetInventory=function(...)return Client.GetInventory(...)
+      end
+    end
+    if LogToConsole==nil and Client.LogToConsole~=nil then
+      LogToConsole=function(...)return Client.LogToConsole(...)
+      end
+    end
+    if Sleep==nil and Client.Sleep~=nil then
+      Sleep=function(...)return Client.Sleep(...)
+      end
+    end
+  end
+  if Sleep==nil and sleep~=nil then
+    Sleep=sleep
+  end
+  if LogToConsole==nil and print~=nil then
+    LogToConsole=function(m)print(m)
+    end
+  end
+end
+)
+CREATOR=("CZG PROXY")
+NL=("\010")
+ID_WL,ID_DL,ID_BGL,ID_BLACK=242,1796,7188,11550
+ID_CHAND,ID_GEM=340,112
+PHONE_NUM=("53785")
+CV_DIALOG=("info_box")
+CV_BUTTON=("make_bgl")
+BREAK_DIALOG=("info_box")
+BREAK_BGL_BUTTON=("make_dl")
+BREAK_DL_BUTTON=("make_wl")
+ICON_DBOX=242
+PICK_RANGE=160
+LOCK_VALUE= { [242] =1, [1796] =100, [7188] =10000, [11550] =1000000}
+SOCIAL_DISCORD=("@KEANUGANTENK")
+SOCIAL_WHATSAPP=("087779484257")
+WELCOME_IMAGE=(string.char())
+local ENV=("CGT")
+if Client==nil and(SendVariantList~=nil or GetObjectList~=nil)then
+  ENV=("BOTHAX")
+end
+local function obj_fn( )
+  if GetObjects~=nil then
+    return GetObjects
+  end
+  if Client~=nil and Client.GetObjects~=nil then
+    return Client.GetObjects
+  end
+  if GetObjectList~=nil then
+    return GetObjectList
+  end
+  if Client~=nil and Client.GetObjectList~=nil then
+    return Client.GetObjectList
+  end
+  return nil
+end
+local function has_obj( )
+  return obj_fn( )~=nil
+end
+local function get_objects( )
+  local fn=obj_fn( )
+  if fn==nil then
+    return nil
+  end
+  local raw=fn( )
+  if type(raw)~="table" then
+    return nil
+  end
+  local r= { }
+  for k,o in pairs(raw)do
+    if type(o)=="table" then
+      if o.oid==nil then
+        o.oid=o.uid or o.objid or(type(k)=="number" and k or nil)
+      end
+      r[ #r+1] =o
+    end
+  end
+  return r
+end
+local function sendv(name,arg)
+  local v= {[0]=name,[1]=arg}
+  if ENV~=("BOTHAX") then
+    v.v0=name v.v1=arg
+  end
+  local fn=SendVariantList or SendVariant
+  if fn==nil then
+    return
+  end
+  pcall(fn,v)
+end
+local HOOK_NAMES= {
+  send= {("OnSendPacket"),("onsendpacket")} ,
+  var= {("OnVariant"),("onvariant"),("OnReceiveVariant")} ,
+  raw= {("OnSendPacketRaw"),("onsendpacketraw")} ,
+}
+if ENV==("BOTHAX")then
+  HOOK_NAMES= {
+    send= {("onsendpacket"),("OnSendPacket")} ,
+    var= {("onvariant"),("OnVariant"),("OnReceiveVariant"),("OnReceivePacket")} ,
+    raw= {("onsendpacketraw"),("OnSendPacketRaw")} ,
+  }
+end
+local function reg_hook(kind,id,fn)
+  if type(AddHook)~=("function") or type(fn)~=("function") then
+    return false
+  end
+  local guarded=function(...)
+    local ok,result=pcall(fn,...)
+    if not ok then
+      return false
+    end
+    return result
+  end
+  local names=HOOK_NAMES[kind]
+  if type(names)~=("table") then
+    return false
+  end
+  for _,nm in ipairs(names) do
+    local ok,result=pcall(AddHook,nm,id,guarded)
+    if ok and result~=false then
+      return true
+    end
+  end
+  return false
+end
+local function log(m)
+  if type(LogToConsole)==("function") then
+    pcall(LogToConsole,tostring(m))
+  end
+end
+local RC= {("2"),("3"),("5"),("6"),("8"),("9"),("b"),("c"),("e"),("p"),("a")}
+local RSeed=7
+do
+  if os~=nil and os.time~=nil then
+    local ok,t=pcall(os.time)
+    if ok and t then
+      RSeed=t%65537
+    end
+  end
+end
+local LastC=0
+local function rcolor( )
+  local i=LastC
+  for _=1,6 do
+    RSeed= (RSeed*75+74) %65537
+    i=RSeed% #RC+1
+    if i~=LastC then
+      break
+    end
+  end
+  LastC=i
+  return RC[i]
+end
+local function tag( )
+  return("`")..rcolor( ) ..("[CZG PROXY BJ] ")
+end
+local function overlay_raw(m)
+  sendv(("OnTextOverlay"),m)
+end
+local function overlay(m)
+  overlay_raw(tag( ) ..m)
+end
+local function plog(m)
+  log(("`5[`e")..CREATOR..("`5] `w")..m)
+end
+local function inv(id)
+  if GetInventory==nil then
+    return 0
+  end
+  local ok,list=pcall(GetInventory)
+  if not ok or not list then
+    return 0
+  end
+  local c=0
+  for _,it in pairs(list)do
+    if it.id==id then
+      c=c+it.amount
+    end
+  end
+  return c
+end
+local function me_info( )
+  local fn=GetLocal or(Client~=nil and(Client.GetLocal or Client.GetLocalState) )
+  if fn==nil then
+    return nil
+  end
+  local ok,me=pcall(fn)
+  if ok and type(me)=="table" then
+    if me.pos and me.pos.x then
+      return me
+    end
+    if me.x and me.y then
+      me.pos= {x=me.x,y=me.y} return me
+    end
+  end
+  return nil
+end
+local function fmt(n)
+  local s=tostring(math.floor(n) )
+  local out=s:reverse( ) :gsub(("(%d%d%d)"),("%1,")) :reverse( )
+  return(out:gsub(("^,"),(string.char())) )
+end
+local function lock_text(wl)
+  local bgl=math.floor(wl/10000)
+  local sisa=wl%10000
+  local dl=math.floor(sisa/100)
+  local w=sisa%100
+  local parts= { }
+  if bgl>0 then
+    parts[ #parts+1] =bgl..(" BGL")
+  end
+  if dl>0 then
+    parts[ #parts+1] =dl..(" DL")
+  end
+  if w>0 then
+    parts[ #parts+1] =w..(" WL")
+  end
+  if#parts==0 then
+    return("0 WL")
+  end
+  return table.concat(parts,(" / "))
+end
+local function dropitem(id,n)
+  SendPacket(2,("action|dialog_return")..NL..("dialog_name|drop")..NL
+  ..("item_drop|")..id..("|")..NL..("item_count|")..n)
+end
+local function onoff(b)
+  return b and("`2ON")or("`4OFF")
+end
+local InternalSend=false
+local function chat(str)
+  InternalSend=true
+  local ok=pcall(SendPacket,2,("action|input")..NL..("text|").. (tostring(str) :gsub(("|"),("/")) ) )
+  InternalSend=false
+  return ok
+end
+local S= {
+  tax=10,
+  max_gems=21,
+  range=480,
+  tp=true,
+  zone= { } ,
+  last_target= { } ,
+  pot=0,
+  auto=false,
+  auto_put=false,
+  bet= { } ,
+  put= { } ,
+  tax_drop=true,
+  flag_left=16,flag_right=0,
+  ignore_until=0,
+  dbg=false,
+  chat=true,
+  pull=false,
+  cek_mode=1,
+  one= { } ,
+  autocv=true,
+  autobreak=true,
+  after_aw=true,
+  post_t=nil,
+  zonefilter=true,
+  gem_r=0,
+  lock_r=0,
+}
+local NowT=0
+local function deepcopy(t)
+  if type(t) ~=("table")then
+    return t
+  end
+  local c= { }
+  for k,v in pairs(t)do
+    c[k] =deepcopy(v)
+  end
+  return c
+end
+local Ob,Oh,Ot,OutWait= { } ,1,0,0
+local OUT_QUEUE_LIMIT=200
+local function say(m)
+  local s=tostring(m)
+  local low=s:lower( )
+  local emo=("(yes)")
+  if low:find(("gems"),1,true)then
+    emo=("(gems)")
+  elseif s:find(("WL"))or s:find(("DL"))or s:find(("BGL"))or s:find(("Win "))then
+    emo=("(wl)")
+  end
+  local f=tag( ) ..emo..(" `")..rcolor( ) .. (s:gsub(("`."),(string.char()) ) )
+  overlay_raw(f)
+  if S.chat then
+    if Ot-Oh+1>=OUT_QUEUE_LIMIT then
+      Ob[Oh]=nil
+      Oh=Oh+1
+    end
+    Ot=Ot+1
+    Ob[Ot] =f
+  end
+end
+local function OutStep( )
+  if OutWait>0 then
+    OutWait=OutWait-1 return
+  end
+  if Oh>Ot then
+    if Oh>1 then
+      Ob,Oh,Ot={ },1,0
+    end
+    return
+  end
+  local item=Ob[Oh]
+  Ob[Oh]=nil
+  Oh=Oh+1
+  if item~=nil then
+    chat(item)
+  end
+  OutWait=2
+end
+local function set_tax(v)
+  v=tonumber(v)
+  if v==nil or v<0 or v>100 then
+    overlay(("`4Tax harus angka 0-100"))
+    return false
+  end
+  S.tax=v
+  say(("TAX : ")..S.tax..("%"))
+  plog(("Tax = `2")..S.tax..("%"))
+  return true
+end
+local function payout( )
+  return math.floor(S.pot* (100-S.tax) /100)
+end
+local Q,Qh,Qt,Wait= { } ,1,0,0
+local function push(a)
+  Qt=Qt+1
+  Q[Qt] =a
+end
+local function clearq( )
+  Q,Qh,Qt,Wait= { } ,1,0,0
+end
+local function busy( )
+  return Qh<=Qt
+end
+local function face(side,x,y)
+  local me=me_info( )
+  if not me or SendPacketRaw==nil then
+    return
+  end
+  local fl=S.flag_right
+  if side==("kiri")then
+    fl=S.flag_left
+  end
+  SendPacketRaw(false, {type=0,netid=me.netid or me.netID,x=x or me.pos.x,y=y or me.pos.y,flags=fl,state=fl} )
+end
+local win
+local place_chand
+local retake_step
+local LastPhone=nil
+local CvQuiet=0
+local function dial_convert( )
+  CvQuiet=NowT+40
+  local tel,me=S.zone.tel,me_info( )
+  local p=tel or(me and me.pos)
+  if p==nil then
+    return
+  end
+  local x,y=math.floor( (p.x+10) /32) ,math.floor( (p.y+15) /32)
+  if LastPhone and(LastPhone.x-x) ^2+ (LastPhone.y-y) ^2<=9 then
+    x,y=LastPhone.x,LastPhone.y
+  end
+  SendPacket(2,("action|dialog_return")..NL..("dialog_name|telephone")..NL..("num|")..PHONE_NUM..("|")..NL
+  ..("x|")..x..("|")..NL..("y|")..y..("|")..NL..("buttonClicked|bglconvert"))
+end
+local function sisip(list)
+  for i=Qh,Qt do
+    list[ #list+1] =Q[i]
+  end
+  Q,Qh,Qt=list,1, #list
+end
+local X= {sm=true,calcu=false,total=0}
+function X.eval(expr)
+  local s,p=tostring(expr) :gsub(("%s+"),(string.char())) ,1
+  local sum
+  local function factor( )
+    local c=s:sub(p,p)
+    if c==("-")then
+      p=p+1 return-factor( )
+    end
+    if c==("(")then
+      p=p+1
+      local v=sum( )
+      if s:sub(p,p) ~=(")")then
+        error(("kurung"))
+      end
+      p=p+1
+      return v
+    end
+    local n=s:match(("^%d+%.?%d*"),p)
+    if not n then
+      error(("angka"))
+    end
+    p=p+ #n
+    return tonumber(n)
+  end
+  local function term( )
+    local v=factor( )
+    while true do
+      local c=s:sub(p,p)
+      if c==("*")then
+        p=p+1 v=v*factor( )
+      elseif c==("/")then
+        p=p+1
+        local d=factor( )
+        if d==0 then
+          error(("bagi 0"))
+        end
+        v=v/d
+      else
+        return v
+      end
+    end
+  end
+  sum=function( )
+    local v=term( )
+    while true do
+      local c=s:sub(p,p)
+      if c==("+")then
+        p=p+1 v=v+term( )
+      elseif c==("-")then
+        p=p+1 v=v-term( )
+      else
+        return v
+      end
+    end
+  end
+  local ok,v=pcall(sum)
+  if not ok or p<= #s then
+    return nil
+  end
+  return string.format(("%.10g"),v) ,v
+end
+function X.sm_start(nid)
+  if not X.sm then
+    return
+  end
+  local name=("netid ")..nid
+  if GetPlayer~=nil then
+    local ok,pl=pcall(GetPlayer,tonumber(nid) )
+    if ok and pl and pl.name then
+      name=pl.name:gsub(("`."),(string.char()))
+    end
+  end
+  X.inv= {name=name,t=NowT}
+  SendPacket(2,("action|dialog_return")..NL..("dialog_name|popup")..NL..("netID|")..nid..("|")..NL..("buttonClicked|viewinv"))
+end
+function X.sm_popup(d)
+  if not X.sm or not d:find(("end_dialog|popup"),1,true)then
+    return false
+  end
+  local nid=tonumber(d:match(("netID|(%d+)")) )
+  if not nid then
+    return false
+  end
+  local ok,me=pcall(GetLocal)
+  if ok and me and(me.netid or me.netID) ==nid then
+    return true
+  end
+  if not(X.inv and NowT-X.inv.t<20)then
+    X.sm_start(nid)
+  end
+  return true
+end
+function X.sm_dialog(d)
+  if d:find(("end_dialog|popup"),1,true)then
+    return false
+  end
+  if not X.inv or NowT-X.inv.t>40 then
+    return false
+  end
+  local clean=d:gsub(("`."),(string.char()))
+  if not(clean:find(("Inventory"),1,true)or clean:find(("Bank"),1,true) )then
+    return false
+  end
+  local ids= { [242] =("wl"), [1796] =("dl"), [7188] =("bgl"), [11550] =("black")}
+  local c= {wl=0,dl=0,bgl=0,black=0}
+  for line in d:gmatch(("[^\010]+"))do
+    local nums= { }
+    for n in line:gmatch(("%d+"))do
+      nums[ #nums+1] =tonumber(n)
+    end
+    for i,n in ipairs(nums)do
+      if ids[n]and nums[i+1]then
+        c[ids[n] ] =nums[i+1]
+      end
+    end
+  end
+  c.bgl=c.bgl+ (tonumber(clean:match(("Bank[^%d]*(%d+)")) )or 0)
+  local parts= { }
+  if c.wl>0 then
+    parts[ #parts+1] =("`2")..c.wl..(" `9WL")
+  end
+  if c.dl>0 then
+    parts[ #parts+1] =("`2")..c.dl..(" `eDL")
+  end
+  if c.bgl>0 then
+    parts[ #parts+1] =("`2")..c.bgl..(" `cBGL")
+  end
+  if c.black>0 then
+    parts[ #parts+1] =("`2")..c.black..(" `5Black")
+  end
+  local msg=("`w")..X.inv.name..(": ").. ( #parts>0 and table.concat(parts,(" `w| "))or("`4kosong"))
+  X.inv=nil
+  overlay(msg)
+  plog(msg)
+  return true
+end
+local function JobStep( )
+  if Wait>0 then
+    Wait=Wait-1 return
+  end
+  if Qh>Qt then
+    return
+  end
+  local a=Q[Qh]
+  Qh=Qh+1
+  if a.k==("drop")then
+    if inv(a.id) <a.n then
+      overlay(("`4Lock di inventory kurang, proses dihentikan"))
+      clearq( )
+      return
+    end
+    dropitem(a.id,a.n)
+    Wait=1
+  elseif a.k==("compress")or a.k==("shatter")then
+    local hasil=ID_BGL
+    if a.k==("shatter")then
+      hasil= (a.id==ID_BLACK and ID_BGL)or(a.id==ID_BGL and ID_DL)or ID_WL
+    end
+    if a.before~=nil and inv(hasil) >a.before then
+      return
+    end
+    a.t= (a.t or 0) +1
+    if a.before==nil or a.t>=12 then
+      a.tries= (a.tries or 0) +1
+      if a.tries>3 then
+        overlay(a.k==("shatter")and("`4Gagal pecah lock, proses dihentikan")or("`4Gagal CV, cek posisi Telephone (/settel)"))
+        clearq( )
+        return
+      end
+      a.before,a.t=inv(hasil) ,0
+      if a.k==("shatter")then
+        if SendPacketRaw~=nil then
+          SendPacketRaw(false, {type=10,value=a.id} )
+        end
+      else
+        dial_convert( )
+      end
+    end
+    Qh=Qh-1
+  elseif a.k==("face")then
+    face(a.side,a.x,a.y)
+    Wait=1
+  elseif a.k==("goto")then
+    local me=me_info( )
+    if me and SendPacketRaw~=nil then
+      SendPacketRaw(false, {type=0,netid=me.netid or me.netID,x=a.x,y=a.y} )
+    end
+    Wait=1
+  elseif a.k==("takelock")then
+    local have=inv(ID_DL)
+    local n=math.floor(have/100)
+    if S.autocv and a.id==ID_DL and not a.cvd and have+a.amt>200 and n>0 then
+      local tel=S.zone.tel
+      local acts= { {k=("note"),t=("CONVERT : ").. (n*100) ..(" DL")} }
+      if tel then
+        acts[ #acts+1] = {k=("goto"),x=tel.x,y=tel.y}
+        acts[ #acts+1] = {k=("wait"),n=2}
+      else
+        overlay(("`4Pos Telephone belum diset (/settel)"))
+      end
+      for _=1,n do
+        acts[ #acts+1] = {k=("compress")}
+      end
+      if tel and a.home then
+        acts[ #acts+1] = {k=("goto"),x=a.home.x,y=a.home.y}
+        acts[ #acts+1] = {k=("wait"),n=1}
+      end
+      a.cvd=true
+      acts[ #acts+1] =a
+      sisip(acts)
+    else
+      local acts= { }
+      if a.far then
+        acts[ #acts+1] = {k=("goto"),x=a.x,y=a.y}
+      end
+      acts[ #acts+1] = {k=("pickup"),oid=a.oid,x=a.x,y=a.y}
+      acts[ #acts+1] = {k=("masuk"),id=a.id,before=have}
+      if a.far and a.home then
+        acts[ #acts+1] = {k=("goto"),x=a.home.x,y=a.home.y}
+      end
+      sisip(acts)
+    end
+  elseif a.k==("fn")then
+    a.f( )
+  elseif a.k==("masuk")then
+    a.t= (a.t or 0) +1
+    if inv(a.id) <=a.before and a.t<8 then
+      Qh=Qh-1
+    end
+  elseif a.k==("pickup")then
+    local me=me_info( )
+    if me and SendPacketRaw~=nil then
+      SendPacketRaw(false, {type=11,netid=me.netid or me.netID,value=a.oid,x=a.x,y=a.y} )
+    end
+    Wait=1
+  elseif a.k==("wait")then
+    Wait=a.n
+  elseif a.k==("chand")then
+    place_chand(a.side,true,true)
+    Wait=0
+  elseif a.k==("note")then
+    say(a.t)
+    Wait=0
+  elseif a.k==("retake")then
+    retake_step(a.side,a.n)
+  elseif a.k==("winnow")then
+    win(a.side)
+  elseif a.k==("done")then
+    say(a.t)
+    plog(a.t)
+    S.ignore_until=NowT+100
+    if S.post_t and NowT-S.post_t<3000 then
+      S.post_t=nil if S.after_fn then
+        S.after_fn( )
+      end
+    end
+  end
+end
+local function queue_drop(id,n)
+  local left=n
+  while left>0 do
+    local chunk=math.min(left,200)
+    push( {k=("drop"),id=id,n=chunk} )
+    left=left-chunk
+  end
+end
+local function plan_pay(pays)
+  local k,b,d,w=inv(ID_BLACK) ,inv(ID_BGL) ,inv(ID_DL) ,inv(ID_WL)
+  local stok=k..(" BlackGL, ")..b..(" BGL, ")..d..(" DL, ")..w..(" WL")
+  local pecah=false
+  local function brk(acts,id)
+    pecah=true
+    acts[ #acts+1] = {k=("shatter"),id=id}
+  end
+  local function black(acts)brk(acts,ID_BLACK)k,b=k-1,b+100
+end
+local out= { }
+for i=1, #pays do
+  local nb,nd,nw=pays[i] .nb,pays[i] .nd,pays[i] .nw
+  local acts= { }
+  while b<nb and k>0 and b<=100 do
+    black(acts)
+  end
+  local ub=math.min(nb,b)
+  b=b-ub
+  nd=nd+ (nb-ub) *100
+  while d<nd and d<=100 do
+    if b==0 and k>0 then
+      black(acts)
+    end
+    if b==0 then
+      break
+    end
+    brk(acts,ID_BGL)b,d=b-1,d+100
+  end
+  local ud=math.min(nd,d)
+  d=d-ud
+  nw=nw+ (nd-ud) *100
+  while w<nw and w<=100 do
+    if d==0 then
+      if b==0 and k>0 then
+        black(acts)
+      end
+      if b==0 then
+        break
+      end
+      brk(acts,ID_BGL)b,d=b-1,d+100
+    end
+    brk(acts,ID_DL)d,w=d-1,w+100
+  end
+  if w<nw then
+    return nil,("`4Lock tidak cukup. Kurang ")..lock_text(nw-w) ..(" `7(stok: ")..stok..(")")
+  end
+  w=w-nw
+  out[i] = {brk=acts,b=ub,d=ud,w=nw}
+end
+if pecah and not S.autobreak then
+  return nil,("`4Perlu pecah lock tapi Auto Break OFF, nyalakan".." /brk `7(stok: ")..stok..(")")
+end
+return out
+end
+local function queue_pay(r)
+  for i=1, #r.brk do
+    push(r.brk[i] )
+  end
+  if r.b>0 then
+    queue_drop(ID_BGL,r.b)
+  end
+  if r.d>0 then
+    queue_drop(ID_DL,r.d)
+  end
+  if r.w>0 then
+    queue_drop(ID_WL,r.w)
+  end
+end
+local function push_lock(o,far)
+  local id=tonumber(o.id or o.itemid or o.itemID or o.item)
+  local amt=tonumber(o.amount or o.count or o.qty)or 1
+  local me=me_info( )
+  push( {k=("takelock"),id=id,amt=amt,oid=o.oid,x=o.pos.x,y=o.pos.y,far=far,
+  home=me and{x=me.pos.x,y=me.pos.y}or nil} )
+end
+local Asked= { }
+local Counted= { }
+local NoAsked=false
+local function objitem(o)
+  local id=tonumber(o.id or o.itemid or o.itemID or o.item)
+  local amt=tonumber(o.amount or o.count or o.qty)or 1
+  return id,amt
+end
+local TAX_R=176
+local function in_tax(pos)
+  local z=S.zone.tax
+  if z==nil or pos==nil then
+    return false
+  end
+  local function d(q)
+    if q==nil then
+      return nil
+    end
+    local dx,dy=pos.x-q.x,pos.y-q.y
+    return math.sqrt(dx*dx+dy*dy)
+  end
+  local dt=d(z)
+  if dt>TAX_R then
+    return false
+  end
+  local bk,bn=S.bet.kiri or S.zone.kiri,S.bet.kanan or S.zone.kanan
+  local dk,dn=d(bk) ,d(bn)
+  if dk~=nil and dk<=dt then
+    return false
+  end
+  if dn~=nil and dn<=dt then
+    return false
+  end
+  return true
+end
+local function gem_anchors( )
+  local a= { }
+  for _,sd in ipairs( {("kiri"),("kanan")} )do
+    local p=S.put[sd]
+    if p and tonumber(p.x)and tonumber(p.y)then
+      a[ #a+1] = {x=p.x*32+16,y=p.y*32+16}
+    end
+  end
+  return a
+end
+local function lock_anchors( )
+  local a= { }
+  for _,sd in ipairs( {("kiri"),("kanan")} )do
+    local p=S.bet[sd]or S.zone[sd]
+    if p then
+      a[ #a+1] =p
+    end
+  end
+  if S.zone.tax then
+    a[ #a+1] =S.zone.tax
+  end
+  return a
+end
+local function mind(pos,list)
+  local best=nil
+  for _,q in ipairs(list)do
+    local dx,dy=pos.x-q.x,pos.y-q.y
+    local d=math.sqrt(dx*dx+dy*dy)
+    if best==nil or d<best then
+      best=d
+    end
+  end
+  return best
+end
+local function bet_anchors( )
+  local a= { }
+  for _,sd in ipairs( {("kiri"),("kanan")} )do
+    local p=S.bet[sd]or S.zone[sd]
+    if p then
+      a[ #a+1] =p
+    end
+  end
+  return a
+end
+local function tile_obj(p)return math.floor( (p.x+8) /32) ,math.floor( (p.y+8) /32)
+end
+local function tile_me(p)return math.floor( (p.x+10) /32) ,math.floor( (p.y+15) /32)
+end
+local function dekat(ax,ay,bx,by,r)
+  return math.abs(ax-bx) <=r and math.abs(ay-by) <=r
+end
+local function gem_allowed(pos)
+  if not S.zonefilter or pos==nil then
+    return true
+  end
+  local x,y=tile_obj(pos)
+  local r=math.floor(S.gem_r/32)
+  local ada=false
+  for _,sd in ipairs( {("kiri"),("kanan")} )do
+    local p=S.put[sd]
+    if p and tonumber(p.x)and tonumber(p.y)then
+      ada=true
+      if dekat(x,y,p.x,p.y,r)then
+        return true
+      end
+    end
+  end
+  if ada then
+    return false
+  end
+  for _,q in ipairs(bet_anchors( ) )do
+    local qx,qy=tile_me(q)
+    if dekat(x,y,qx,qy,0)then
+      return false
+    end
+  end
+  return true
+end
+local function gem_left(pos,dx)
+  local pk,pn=S.put.kiri,S.put.kanan
+  if S.zonefilter and pk and pn then
+    local function d(q)
+      local ex,ey=pos.x- (q.x*32+16) ,pos.y- (q.y*32+16)
+      return math.sqrt(ex*ex+ey*ey)
+    end
+    return d(pk) <d(pn)
+  end
+  return dx<0
+end
+local function lock_allowed(pos)
+  if not S.zonefilter or pos==nil then
+    return true
+  end
+  local x,y=tile_obj(pos)
+  local r=math.floor(S.lock_r/32)
+  local ada=false
+  for _,sd in ipairs( {("kiri"),("kanan")} )do
+    local bet,box=S.bet[sd] ,S.zone[sd]
+    local p=bet or box
+    if p then
+      ada=true
+      local px,py=tile_me(p)
+      if dekat(x,y,px,py,r)then
+        if not(bet and box)then
+          return true
+        end
+        local bx,by=tile_me(box)
+        if(bx==px and by==py)or not(x==bx and y==by)then
+          return true
+        end
+      end
+    end
+  end
+  return not ada
+end
+local function collect(match)
+  if not has_obj( )then
+    log("`4[DBG] fungsi daftar objek tidak ada") return nil
+  end
+  local me=me_info( )
+  if not me then
+    log("`4[DBG] GetLocal / posisi tidak terbaca") return nil
+  end
+  local ok,objs=pcall(get_objects)
+  if not ok or not objs then
+    log("`4[DBG] ambil objek gagal: "..tostring(objs)) return nil
+  end
+  local list,far= { } ,0
+  for _,o in ipairs(objs)do
+    if o.pos and o.oid then
+      local id,amt=objitem(o)
+      local t=Asked[o.oid]
+      local zok=true
+      if id==ID_GEM then
+        zok=gem_allowed(o.pos)
+      elseif id and LOCK_VALUE[id] ~=nil then
+        zok=lock_allowed(o.pos)
+      end
+      if id and zok and match(id)and(t==nil or NowT-t>30)and not(LOCK_VALUE[id] ~=nil and in_tax(o.pos) )then
+        local dx,dy=o.pos.x-me.pos.x,o.pos.y-me.pos.y
+        if math.sqrt(dx*dx+dy*dy) <=PICK_RANGE then
+          list[ #list+1] = {o=o,id=id,amt=amt}
+        else
+          far=far+1
+        end
+      end
+    end
+  end
+  return list,far
+end
+local function is_lock(id)
+  return LOCK_VALUE[id] ~=nil
+end
+local function is_gem(id)
+  return id==ID_GEM
+end
+local function take_locks(quiet)
+  if busy( )then
+    if not quiet then
+      overlay(("`4Masih ada proses berjalan"))
+    end
+    return
+  end
+  local list,far=collect(is_lock)
+  if list==nil then
+    if not quiet then
+      overlay(("`4GetObjects tidak tersedia / posisi tidak terba".."ca"))
+    end
+    return
+  end
+  if#list==0 then
+    if not quiet then
+      overlay(("`4Tidak ada lock di jangkauan").. ( (far and far>0)and((" (")..far..(" terlalu jauh)"))or(string.char())) )
+    end
+    return
+  end
+  local total=0
+  for i=1, #list do
+    local oid=list[i] .o.oid
+    if not Counted[oid]then
+      Counted[oid] =true
+      total=total+list[i] .amt*LOCK_VALUE[list[i] .id]
+    end
+    Asked[list[i] .o.oid] =NowT
+    push_lock(list[i] .o)
+  end
+  if total>0 then
+    S.pot=S.pot+total
+    say(("COLLECTED : ")..lock_text(total) )
+    plog(("Collected `2")..lock_text(total) ..(" `w| Pot: `2")..lock_text(S.pot) )
+  end
+end
+local function take_gems( )
+  if busy( )then
+    overlay(("`4Masih ada proses berjalan"))return
+  end
+  local list=collect(is_gem)
+  if list==nil then
+    overlay(("`4GetObjects tidak tersedia / posisi tidak terba".."ca"))return
+  end
+  if#list==0 then
+    overlay(("`4Tidak ada gems di jangkauan"))return
+  end
+  local total=0
+  for i=1, #list do
+    total=total+list[i] .amt
+    Asked[list[i] .o.oid] =NowT
+    push( {k=("pickup"),oid=list[i] .o.oid,x=list[i] .o.pos.x,y=list[i] .o.pos.y} )
+  end
+  say(("GEMS TAKEN : ")..total)
+end
+local function split_lock(v)
+  return math.floor(v/10000) ,math.floor( (v%10000) /100) ,v%100
+end
+win=function(side)
+  if busy( )then
+    overlay(("`4Masih ada proses berjalan"))return
+  end
+  local total=payout( )
+  if total<=0 then
+    overlay(("`4Pot kosong. Ambil taruhan dulu (Take Bet atau ".."/take)"))return
+  end
+  local taxamt=S.pot-total
+  local me=me_info( )
+  local dotax= (S.tax_drop and S.zone.tax~=nil and taxamt>0 and me~=nil)
+  if S.tax_drop and S.zone.tax==nil and taxamt>0 then
+    overlay(("`4Pos Drop Tax belum diset, tax tidak di-drop (b".."erdiri di Dbox Tax lalu tekan Pos Drop Tax)"))
+  end
+  local bgl,dl,w=split_lock(total)
+  local tb,td,tw=0,0,0
+  if dotax then
+    tb,td,tw=split_lock(taxamt)
+  end
+  local pays= { {nb=bgl,nd=dl,nw=w} }
+  if dotax then
+    pays[2] = {nb=tb,nd=td,nw=tw}
+  end
+  local r,emsg=plan_pay(pays)
+  if not r then
+    overlay(emsg)
+    return
+  end
+  local nama= (side==("kiri"))and("Kiri")or("Kanan")
+  plog(("Win `2")..nama..(" `w| Pot ")..lock_text(S.pot) ..(" | Tax ")..S.tax..("% | Drop `2")..lock_text(total) )
+  local z=S.zone[side]or S.last_target[side]
+  local tp= (S.tp and z~=nil and me~=nil)
+  if tp then
+    push( {k=("goto"),x=z.x,y=z.y} )
+  end
+  if tp then
+    push( {k=("face"),side=side,x=z.x,y=z.y} )
+  else
+    push( {k=("face"),side=side} )
+  end
+  queue_pay(r[1] )
+  if dotax then
+    push( {k=("goto"),x=S.zone.tax.x,y=S.zone.tax.y} )
+    queue_pay(r[2] )
+    push( {k=("note"),t=("TAX : ")..lock_text(taxamt) } )
+  end
+  if(tp or dotax)and me then
+    push( {k=("goto"),x=me.pos.x,y=me.pos.y} )
+  end
+  push( {k=("done"),t=("WINNER ")..nama:upper( ) ..(" : ")..lock_text(total) } )
+  S.pot=0
+  Counted= { }
+end
+local LOCK_ZONE_R=200
+local function lock_ok(pos,dist)
+  if in_tax(pos)then
+    return false
+  end
+  local function dz(z)
+    if z==nil then
+      return nil
+    end
+    local dx,dy=pos.x-z.x,pos.y-z.y
+    return math.sqrt(dx*dx+dy*dy)
+  end
+  local dk=dz(S.bet.kiri or S.zone.kiri)
+  local dn=dz(S.bet.kanan or S.zone.kanan)
+  if dk==nil and dn==nil then
+    return dist<=PICK_RANGE
+  end
+  return(dk~=nil and dk<=LOCK_ZONE_R)or(dn~=nil and dn<=LOCK_ZONE_R)
+end
+local function scan_sides( )
+  if not has_obj( )then
+    return nil
+  end
+  local me=me_info( )
+  if not me then
+    return nil
+  end
+  local ok,objs=pcall(get_objects)
+  if not ok or not objs then
+    return nil
+  end
+  local r= {gl=0,gr=0,gems= { } ,locks= { } ,lock_total=0,skip_g=0,skip_l=0,
+  acc= {kiri= {x=0,y=0,n=0} ,kanan= {x=0,y=0,n=0} } ,target= { } }
+  for _,o in ipairs(objs)do
+    if o.pos and o.oid then
+      local id,amt=objitem(o)
+      local t=Asked[o.oid]
+      if NoAsked then
+        t=nil
+      end
+      if id and(t==nil or NowT-t>30)then
+        local dx,dy=o.pos.x-me.pos.x,o.pos.y-me.pos.y
+        local dist=math.sqrt(dx*dx+dy*dy)
+        if dist<=S.range then
+          if id==ID_GEM then
+            local gok=gem_allowed(o.pos)
+            if S.dbg then
+              local ga=gem_anchors( )
+              log(("`8[dbg] gems x")..amt..(" tile ")..math.floor(o.pos.x/32) ..(",")..math.floor(o.pos.y/32)
+              ..(" jarak chand ").. ( ( #ga>0)and math.floor(mind(o.pos,ga) )or-1) ..("px -> ").. (gok and("DIHITUNG")or("DIABAIKAN")) )
+            end
+            if gok then
+              local sd=("kanan")
+              if gem_left(o.pos,dx)then
+                r.gl=r.gl+amt
+                sd=("kiri")
+              else
+                r.gr=r.gr+amt
+              end
+              r.acc[sd] .x=r.acc[sd] .x+o.pos.x
+              r.acc[sd] .y=r.acc[sd] .y+o.pos.y
+              r.acc[sd] .n=r.acc[sd] .n+1
+              r.gems[ #r.gems+1] = {o=o,d=dist}
+            else
+              r.skip_g=r.skip_g+amt
+            end
+          elseif LOCK_VALUE[id] ~=nil then
+            if not lock_allowed(o.pos)then
+              r.skip_l=r.skip_l+amt
+            elseif lock_ok(o.pos,dist)then
+              r.locks[ #r.locks+1] = {o=o,d=dist}
+              r.lock_total=r.lock_total+amt*LOCK_VALUE[id]
+            end
+          end
+        end
+      end
+    end
+  end
+  local sides= {("kiri"),("kanan")}
+  for i=1,2 do
+    local a=r.acc[sides[i] ]
+    if a.n>0 then
+      r.target[sides[i] ] = {x=a.x/a.n,y=a.y/a.n}
+    end
+  end
+  return r
+end
+local function auto_win(only_check)
+  if busy( )then
+    overlay(("`4Masih ada proses berjalan"))return
+  end
+  local r=scan_sides( )
+  if r==nil then
+    overlay(("`4GetObjects tidak tersedia / posisi tidak terba".."ca"))return
+  end
+  if r.skip_g>0 or r.skip_l>0 then
+    overlay(("`wDiabaikan (di luar area): `e")..r.skip_g..(" `wgems, `e")..r.skip_l..(" `wlock"))
+    plog(("Filter zona: `e")..r.skip_g..(" `wgems di area Dbox & `e")..r.skip_l..(" `wlock di area chand diabaikan"))
+  end
+  if r.gl==0 and r.gr==0 then
+    overlay(("`4Tidak ada gems di kedua sisi"))return
+  end
+  local mx=S.max_gems
+  local bl,br=r.gl>mx,r.gr>mx
+  if r.gl==r.gr then
+    overlay(("`4Gems seri (")..r.gl..(" : ")..r.gr..("). Tentukan manual /wk atau /wn"))
+    return
+  end
+  local kiri_menang
+  if bl and br then
+    kiri_menang=r.gl<r.gr
+  elseif bl then
+    kiri_menang=false
+  elseif br then
+    kiri_menang=true
+  else
+    kiri_menang=r.gl>r.gr
+  end
+  local side=("kanan")
+  local nama=("Kanan")
+  if kiri_menang then
+    side=("kiri")nama=("Kiri")
+  end
+  local tl=r.gl.. (bl and(" `4JEBOL")or(string.char()))
+  local tr=r.gr.. (br and(" `4JEBOL")or(string.char()))
+  say(("GEMS ")..tl..(" vs ")..tr..(" - WIN ")..nama:upper( ) )
+  plog(("Gems Kiri `2")..tl..(" `w| Kanan `2")..tr..(" `w(max ")..mx..(") -> Win `e")..nama)
+  if only_check then
+    return
+  end
+  local me=me_info( )
+  S.last_target=r.target
+  S.post_t=NowT
+  local moved=false
+  local function take_obj(e)
+    local o=e.o
+    Asked[o.oid] =NowT
+    if S.tp and me and e.d>PICK_RANGE-10 then
+      push( {k=("goto"),x=o.pos.x,y=o.pos.y} )
+      moved=true
+    end
+    push( {k=("pickup"),oid=o.oid,x=o.pos.x,y=o.pos.y} )
+  end
+  for i=1, #r.gems do
+    take_obj(r.gems[i] )
+  end
+  for i=1, #r.locks do
+    local e=r.locks[i]
+    Asked[e.o.oid] =NowT
+    push_lock(e.o,S.tp)
+  end
+  if moved and me then
+    push( {k=("goto"),x=me.pos.x,y=me.pos.y} )
+  end
+  say(("GEMS TAKEN : ").. (r.gl+r.gr) )
+  local newtot=0
+  for i=1, #r.locks do
+    local o=r.locks[i] .o
+    if not Counted[o.oid]then
+      Counted[o.oid] =true
+      local lid,lamt=objitem(o)
+      if lid and LOCK_VALUE[lid]then
+        newtot=newtot+lamt*LOCK_VALUE[lid]
+      end
+    end
+  end
+  if newtot>0 then
+    S.pot=S.pot+newtot
+    plog(("Collected `2")..lock_text(newtot) ..(" `w| Pot: `2")..lock_text(S.pot) )
+    say(("COLLECTED : ")..lock_text(newtot) )
+  end
+  push( {k=("wait"),n=0} )
+  push( {k=("retake"),side=side,n=1} )
+end
+retake_step=function(side,n)
+  NoAsked=true
+  local r=scan_sides( )
+  NoAsked=false
+  local left= (r~=nil)and#r.locks or 0
+  if left==0 then
+    push( {k=("winnow"),side=side} )
+    return
+  end
+  if n>=5 then
+    S.pot=S.pot-r.lock_total
+    if S.pot<0 then
+      S.pot=0
+    end
+    for i=1,left do
+      Counted[r.locks[i] .o.oid] =nil
+    end
+    overlay(("`4")..left..(" lock taruhan gagal diambil (")..lock_text(r.lock_total) ..("), tidak dihitung ke pot"))
+    push( {k=("winnow"),side=side} )
+    return
+  end
+  say(("RETAKE LOCK"))
+  for i=1,left do
+    local e=r.locks[i]
+    Asked[e.o.oid] =NowT
+    push_lock(e.o,S.tp)
+  end
+  push( {k=("wait"),n=2} )
+  push( {k=("retake"),side=side,n=n+1} )
+end
+local WRENCH_ID=32
+local ONE_R=32
+local function pull_player(nid)
+  X.sm_start(nid)
+  InternalSend=true
+  local ok=pcall(SendPacket,2,("action|dialog_return")..NL..("dialog_name|popup")..NL
+  ..("netID|")..nid..("|")..NL..("buttonClicked|pull")..NL..NL)
+  InternalSend=false
+  if ok and S.chat and X.pm_on and X.pm_text~="" then
+    local nm=X.pname(nid)
+    local f=(X.pm_text:gsub("{name}",function( )return nm
+  end
+  ) )
+  if Ot-Oh+1>=OUT_QUEUE_LIMIT then
+    Ob[Oh]=nil
+    Oh=Oh+1
+  end
+  Ot=Ot+1
+  Ob[Ot] =f
+end
+return ok
+end
+local function decide(gl,gr)
+  if gl==gr then
+    return nil
+  end
+  local mx=S.max_gems
+  local bl,br=gl>mx,gr>mx
+  if bl and br then
+    return gl<gr
+  end
+  if bl then
+    return false
+  end
+  if br then
+    return true
+  end
+  return gl>gr
+end
+local function wrench_one(wx,wy)
+  if not has_obj( )then
+    overlay(("`4GetObjects tidak tersedia"))return
+  end
+  local ok,objs=pcall(get_objects)
+  if not ok or not objs then
+    overlay(("`4Objek tidak terbaca"))return
+  end
+  local n=0
+  for _,o in ipairs(objs)do
+    if o.pos and o.oid then
+      local id,amt=objitem(o)
+      if id==ID_GEM then
+        local dx,dy=o.pos.x-wx,o.pos.y-wy
+        local gx,gy=tile_obj(o.pos)
+        if gx==math.floor(wx/32)and gy==math.floor(wy/32)then
+          n=n+amt
+        end
+      end
+    end
+  end
+  if n==0 then
+    overlay(("`4Tidak ada gems di tile ini. Wrench tepat di tu".."mpukan gems"))return
+  end
+  say(("GEMS : ")..n)
+end
+local function cek_tile( )
+  local me=me_info( )
+  local best,bd=nil,nil
+  for _,sd in ipairs( {("kiri"),("kanan")} )do
+    local p=S.put[sd]
+    if p and me then
+      local dx,dy=p.x*32-me.pos.x,p.y*32-me.pos.y
+      if bd==nil or dx*dx+dy*dy<bd then
+        best,bd=p,dx*dx+dy*dy
+      end
+    end
+  end
+  if best==nil then
+    overlay(("`4Posisi chand belum diset (/setpos kiri|kanan)"))return
+  end
+  wrench_one(best.x*32+16,best.y*32+16)
+end
+local function set_pos(side,x,y)
+  if side~=("kiri")and side~=("kanan")then
+    overlay(("`4Pakai /setpos kiri atau /setpos kanan"))
+    return
+  end
+  if x==nil then
+    local me=me_info( )
+    if not me then
+      overlay(("`4Posisi pemain tidak terbaca"))return
+    end
+    x=math.floor(me.pos.x/32)
+    y=math.floor(me.pos.y/32)
+  end
+  S.put[side] = {x=x,y=y}
+  say(("Set Chand ")..side)
+end
+place_chand=function(side,quiet,at_tile)
+  local p=S.put[side]
+  if p==nil then
+    if not quiet then
+      overlay(("`4Posisi chand ")..side..(" belum diset (/setpos ")..side..(")"))
+    end
+    return false
+  end
+  local me=me_info( )
+  if not me or SendPacketRaw==nil then
+    if not quiet then
+      overlay(("`4SendPacketRaw / posisi tidak tersedia"))
+    end
+    return false
+  end
+  if inv(ID_CHAND) <=0 then
+    if not quiet then
+      overlay(("`4Chandelier di inventory habis"))
+    end
+    return false
+  end
+  local ok=pcall(SendPacketRaw,false, {
+    type=3,value=ID_CHAND,netid=me.netid or me.netID,
+    x=me.pos.x,y=me.pos.y,
+    px=p.x,py=p.y,int_x=p.x,int_y=p.y,
+  } )
+  if not ok then
+    if not quiet then
+      overlay(("`4Paket Chand gagal dikirim"))
+    end
+    return false
+  end
+  if not quiet then
+    say(("Put Chand ")..side)
+  end
+  return true
+end
+local function put_sides(sides,quiet)
+  if busy( )then
+    if not quiet then
+      overlay(("`4Masih ada proses berjalan"))
+    end
+    return
+  end
+  local required= #sides
+  for _,sd in ipairs(sides)do
+    local p=S.put[sd]
+    if p==nil or tonumber(p.x) ==nil or tonumber(p.y) ==nil then
+      if not quiet then
+        overlay(("`4Posisi chand ")..sd..(" belum valid. Set ulang posisinya."))
+      end
+      return
+    end
+  end
+  if inv(ID_CHAND) <required then
+    if not quiet then
+      overlay(("`4Chandelier kurang. Butuh ")..required..(", tersedia ")..inv(ID_CHAND) )
+    end
+    return
+  end
+  local me=me_info( )
+  local moved=false
+  local cx,cy=nil,nil
+  if me then
+    cx,cy=me.pos.x,me.pos.y
+  end
+  for _,sd in ipairs(sides)do
+    local p=S.put[sd]
+    local far=true
+    if cx~=nil then
+      local dx,dy=p.x*32+16-cx,p.y*32+16-cy
+      far=math.sqrt(dx*dx+dy*dy) >150
+    end
+    if far then
+      push( {k=("goto"),x=p.x*32,y=p.y*32} )
+      cx,cy=p.x*32,p.y*32
+      moved=true
+    end
+    push( {k=("chand"),side=sd} )
+  end
+  if moved and me then
+    push( {k=("goto"),x=me.pos.x,y=me.pos.y} )
+  end
+  if not quiet then
+    local nm=("`2Put chand `e")..sides[1]
+    if#sides==2 then
+      nm=("`2Put All Chand `w(`ekiri `w+ `ekanan`w)")
+    end
+    push( {k=("note"),t=nm} )
+  end
+end
+local function put_all( )
+  put_sides( {("kiri"),("kanan")} )
+end
+S.after_fn=function( )
+  if not S.after_aw then
+    return
+  end
+  if not has_obj( )then
+    return
+  end
+  local ok,objs=pcall(get_objects)
+  if not ok or not objs then
+    return
+  end
+  for _,sd in ipairs({("kiri"),("kanan")})do
+    local p=S.put[sd]
+    if p and tonumber(p.x)and tonumber(p.y)then
+      local mine={ }
+      for _,o in ipairs(objs)do
+        if o.pos and o.oid then
+          local ox,oy=tile_obj(o.pos)
+          if ox==p.x and oy==p.y then
+            mine[#mine+1]=o
+          end
+        end
+      end
+      if #mine>0 then
+        push({k=("goto"),x=p.x*32,y=p.y*32})
+        push({k=("wait"),n=1})
+        for i=1,#mine do
+          local o=mine[i]
+          Asked[o.oid]=NowT
+          push({k=("pickup"),oid=o.oid,x=o.pos.x,y=o.pos.y})
+        end
+        push({k=("wait"),n=2})
+      end
+    end
+  end
+  local tel=S.zone.tel
+  if tel then
+    push({k=("goto"),x=tel.x,y=tel.y})
+    push({k=("wait"),n=5})
+  else
+    overlay(("`4Pos Telephone belum diset (/settel), chand dipasang dari posisi sekarang"))
+    push({k=("wait"),n=5})
+  end
+  push({k=("fn"),f=function( )
+    put_sides({("kiri"),("kanan")},false)
+  end
+})
+end
+local function AutoStep( )
+  if NowT%3000==0 then
+    Asked= { }
+  end
+  if NowT%10~=0 then
+    return
+  end
+  if S.auto and not busy( )and NowT>S.ignore_until then
+    take_locks(true)
+  end
+  if S.auto_put and not busy( )and NowT%30==0 then
+    if S.put.kiri==nil or S.put.kanan==nil then
+      S.auto_put=false
+      say(("`4Auto Put OFF: posisi Chand kiri/kanan belum le".."ngkap"))
+    elseif inv(ID_CHAND) <2 then
+      S.auto_put=false
+      say(("`4Auto Put OFF: inventory Chand kurang dari 2"))
+    else
+      put_sides( {("kiri"),("kanan")} ,true)
+    end
+  end
+end
+local THEME=("set_default_color|`o")..NL
+..("set_bg_color|0,0,0,255")..NL
+..("set_border_color|138,43,226,255")..NL
+local function show_dialog(d)
+  sendv(("OnDialogRequest"),THEME..d)
+end
+local function PadW(t)
+  t=t:gsub(("`."),(string.char()))
+  local w=0
+  for i=1, #t do
+    local c=t:sub(i,i)
+    if c==(" ")then
+      w=w+0.3
+    elseif c:match(("[ilj%.:;,'!|]"))then
+      w=w+0.25
+    elseif c:match(("[tfr%(%)%-]"))then
+      w=w+0.38
+    elseif c:match(("[mwMW]"))then
+      w=w+0.85
+    elseif c:match(("%u"))then
+      w=w+0.7
+    elseif c:match(("[<>%^_%d]"))then
+      w=w+0.55
+    else
+      w=w+0.5
+    end
+  end
+  return w
+end
+local function PL(t)
+  local n=math.floor( (8.2-PadW(t) ) /0.3+0.5)
+  if n<0 then
+    n=0
+  end
+  local a=math.floor(n/2)
+  return string.rep((" "),a) ..t..string.rep((" "),n-a)
+end
+local function ibtn(id,label,icon)
+  return("add_button_with_icon|")..id..("|")..PL(label) ..("|staticYellowFrame|")..icon..("||")..NL
+end
+local function tbtn(id,label,on,icon)
+  return ibtn(id, (on and("`2")or("`4")) ..label.. (on and(" ON")or(" OFF")) ,icon)
+end
+local function endlist( )
+  return("add_button_with_icon||END_LIST|noflags|0||")..NL
+end
+local function wa_url( )
+  local n=SOCIAL_WHATSAPP:gsub(("[^%d]"),(string.char()))
+  if n:sub(1,1) ==("0")then
+    n=("62")..n:sub(2)
+  end
+  return("https://wa.me/")..n
+end
+local Menu
+local function who( )
+  local gid=("?")
+  if GetLocal~=nil then
+    local okn,lo=pcall(GetLocal)
+    if okn and lo and lo.name then
+      gid=tostring(lo.name)
+    end
+  end
+  return gid
+end
+local function pstat(p)
+  if p then
+    return("`2ada")
+  end
+  return("`4kosong")
+end
+local DIVLINE=("add_smalltext|`5")..string.rep(("="),52) ..("|")..NL
+local function sec(t)
+  return("add_label|small|`5[ `e")..t..(" `5]|left|")..NL
+end
+local function sub_head(title,icon,sub)
+  return("add_label_with_icon|big|")..title..("|left|")..icon..("|")..NL
+  ..("add_smalltext|`7").. (sub or("CZG PROXY Host BJ")) ..("|")..NL
+  ..DIVLINE
+end
+local function sub_end(dname,back)
+  return"add_spacer|small|"..NL
+  ..DIVLINE
+  .."add_smalltext|`5CZG PROXY `7- Host BJ|"..NL
+  .."add_button|"..(back or"menu_back").."|Back|noflags|0|0|"..NL
+  .."end_dialog|"..(dname or"czk_menu").."|Close||"
+end
+local function MenuChand( )
+  show_dialog(sub_head(("`eCZG PROXY `5Chandelier"),ID_CHAND,("Put chandelier kiri / kanan dan simpan posisinya"))
+  ..("add_smalltext|`wPosisi Kiri ")..pstat(S.put.kiri) ..("  `7|  `wKanan ")..pstat(S.put.kanan) ..("  `7|  `wAuto Put ")..onoff(S.auto_put) ..("|")..NL
+  ..("add_spacer|small|")..NL
+  ..sec(("Put Chandelier"))
+  ..ibtn(("put_all"),("`ePut All"),ID_CHAND)
+  ..ibtn(("chand_kiri"),("`5Chand Kiri"),ID_CHAND)
+  ..ibtn(("chand_kanan"),("`eChand Kanan"),ID_CHAND)
+  ..endlist( )
+  ..sec(("Simpan Posisi"))
+  ..ibtn(("pos_kiri"),("`ePos Kiri"),ID_CHAND)
+  ..ibtn(("pos_kanan"),("`5Pos Kanan"),ID_CHAND)
+  ..endlist( )
+  ..("add_smalltext|`7Berdiri di tile chand lalu tekan".." Pos Kiri / Pos Kanan|")..NL
+  ..sub_end( ) )
+end
+local function MenuHasil( )
+  local m1,m2= (S.cek_mode==1) , (S.cek_mode==2)
+  show_dialog(sub_head(("`eCZG PROXY `5Gems & Hasil"),ID_BGL,("Cek gems, ambil, dan drop pemenang"))
+  ..("add_smalltext|`wMode Cek `e").. (m1 and("Kiri/Kanan")or("1 Tile Chand")) ..("  `7|  `wAuto Take ")..onoff(S.auto) ..("  `7|  `wAuto Pull ")..onoff(S.pull) ..("|")..NL
+  ..("add_spacer|small|")..NL
+  ..sec(("Gems"))
+  ..ibtn(("cek_gems"),("`eCek Gems"),ID_CHAND)
+  ..ibtn(("take_gems"),("`5Take Gems"),ID_GEM)
+  ..ibtn(("auto_win"),("`2Auto Win"),ID_BGL)
+  ..endlist( )
+  ..sec(("Drop Pemenang"))
+  ..ibtn(("win_kiri"),("`eWin Kiri"),ID_BGL)
+  ..ibtn(("win_kanan"),("`5Win Kanan"),ID_BGL)
+  ..endlist( )
+  ..sec(("Mode Cek Gems"))
+  ..ibtn(("mode_1"), (m1 and("`2")or("`e")) ..("Kiri/Kanan"),ID_CHAND)
+  ..ibtn(("mode_2"), (m2 and("`2")or("`e")) ..("1 Tile"),ID_GEM)
+  ..tbtn(("pull_toggle"),("Auto Pull"),S.pull,32)
+  ..endlist( )
+  ..("add_smalltext|`7Auto Pull = wrench pemain langsu".."ng pull. Cmd: /ck /md /wp|")..NL
+  ..sub_end( ) )
+end
+local function MenuPosisi( )
+  show_dialog(sub_head(("`eCZG PROXY `5Posisi Zona"),ICON_DBOX,("Simpan posisi bet + drop tiap sisi, dan posisi t".."ax"))
+  ..("add_smalltext|`wDbox Kiri ")..pstat(S.zone.kiri) ..("  `7|  `wKanan ")..pstat(S.zone.kanan) ..("  `7|  `wTax ")..pstat(S.zone.tax) ..("  `7|  `wTelephone ")..pstat(S.zone.tel) ..("|")..NL
+  ..("add_smalltext|`wBet Kiri ")..pstat(S.bet.kiri) ..("  `7|  `wKanan ")..pstat(S.bet.kanan) ..("  `7|  `wDrop Tax ")..onoff(S.tax_drop) ..("  `7|  `wTeleport ")..onoff(S.tp) ..("|")..NL
+  ..("add_spacer|small|")..NL
+  ..sec(("Posisi Kiri / Kanan"))
+  ..ibtn(("pos_sisi_kiri"),("`ePos Kiri"),ICON_DBOX)
+  ..ibtn(("pos_sisi_kanan"),("`5Pos Kanan"),ICON_DBOX)
+  ..endlist( )
+  ..sec(("Tax"))
+  ..ibtn(("pos_tax"),("`ePos Tax"),ID_BGL)
+  ..ibtn(("pos_tel"),("`5Pos Telephone"),3898)
+  ..endlist( )
+  ..("add_smalltext|`7Berdiri di dekat lock taruhan da".."n zona drop, lalu tekan Pos Kiri / Pos Kanan. Se".."kali tekan = posisi bet dan posisi drop tersimpa".."n sekaligus|")..NL
+  ..sub_end( ) )
+end
+local function MenuSetting( )
+  show_dialog(sub_head(("`eCZG PROXY `5Pengaturan"),ID_DL,("Tax, batas gems, fitur otomatis, dan radius zona"))
+  ..sec(("Tax & Max Gems"))
+  ..("add_text_input|tax_input|Set Tax (%)|")..S.tax..("|5|")..NL
+  ..("add_text_input|max_input|Max Gems|")..S.max_gems..("|3|")..NL
+  ..sec(("Radius Zona (px, 32 px = 1 tile, 0 = bebas)"))
+  ..("add_text_input|gemr_input|Gem R (0 = tile chand)".."|")..S.gem_r..("|4|")..NL
+  ..("add_text_input|lockr_input|Lock R (0 = tile bet)".."|")..S.lock_r..("|4|")..NL
+  ..ibtn(("set_cfg"),("`2Terapkan"),ID_DL)
+  ..endlist( )
+  ..sec(("Fitur Otomatis"))
+  ..tbtn(("auto_break"),("Break"),S.autobreak,ID_DL)
+  ..tbtn(("auto_cv"),("CV"),S.autocv,ID_BGL)
+  ..tbtn(("zone_filter"),("Zona"),S.zonefilter,ID_CHAND)
+  ..endlist( )
+  ..tbtn(("s_tp"),("Teleport"),S.tp,ID_WL)
+  ..tbtn(("s_taxdrop"),("Drop Tax"),S.tax_drop,ID_BGL)
+  ..endlist( )
+  ..("add_smalltext|`7Break = pecah BGL/DL kalau stok ".."kurang. CV = DL numpuk jadi BGL sebelum ambil lo".."ck. Zona = gems hanya area chand, lock hanya are".."a bet Dbox|")..NL
+  ..sub_end( ) )
+end
+local function MenuKontak( )
+  show_dialog(sub_head(("`eKontak `5Owner"),ID_BGL,("Hubungi ")..CREATOR..(" kalau ada pertanyaan"))
+  ..sec(("Kontak"))
+  ..("add_textbox|`9Discord `7: `w")..SOCIAL_DISCORD..("|left|")..NL
+  ..("add_textbox|`2WhatsApp `7: `w")..SOCIAL_WHATSAPP..("|left|")..NL
+  ..("add_spacer|small|")..NL
+  ..ibtn(("soc_discord"),("`eDiscord"),ID_BGL)
+  ..ibtn(("soc_whatsapp"),("`2WhatsApp"),ID_DL)
+  ..endlist( )
+  ..("add_smalltext|`7Tombol akan mengirim kontak ke c".."hat|")..NL
+  ..sub_end( ) )
+end
+local THEME_W=("set_default_color|`o")..NL
+..("set_bg_color|0,0,0,255")..NL
+..("set_border_color|138,43,226,255")..NL
+local function Welcome( )
+  local top
+  if WELCOME_IMAGE~=(string.char())then
+    top=("add_image_button|czk_photo|")..WELCOME_IMAGE..("|bannerlayout|||")..NL
+  else
+    local function pic(label,icon)
+      return("add_button_with_icon||")..PL(label) ..("|staticYellowFrame|")..icon..("||")..NL
+    end
+    top=("add_label_with_icon|big|`wC`3Z`1G `wP`3R`1O`wX`3".."Y|left|")..ID_CHAND..("|")..NL
+    ..("add_smalltext|`3H O S T   B J   `7-   `wGrowtopi".."a Forever|")..NL
+    ..("add_spacer|small|")..NL
+    ..pic(("`eChand"),ID_CHAND)
+    ..pic(("`2BGL"),ID_BGL)
+    ..pic(("`9DL"),ID_DL)
+    ..pic(("`wWL"),ID_WL)
+    ..endlist( )
+  end
+  sendv(("OnDialogRequest"),THEME_W
+  ..top
+  ..("add_spacer|small|")..NL
+  ..("add_textbox|`3Selamat datang, `w")..who( ) ..("`3!|left|")..NL
+  ..("add_textbox|`wTerima kasih sudah memakai `3CZG P".."ROXY `1Host BJ`w. Semua fitur ada di satu menu.|".."left|")..NL
+  ..("add_spacer|small|")..NL
+  ..("add_label|small|`eKontak Owner :|left|")..NL
+  ..("add_textbox|`9Discord `7: `w")..SOCIAL_DISCORD..("|left|")..NL
+  ..("add_textbox|`2WhatsApp `7: `w")..SOCIAL_WHATSAPP..("|left|")..NL
+  ..("add_spacer|small|")..NL
+  ..ibtn(("w_menu"),("`eBuka Menu"),ID_CHAND)
+  ..ibtn(("soc_discord"),("`9Discord"),ID_BGL)
+  ..ibtn(("soc_whatsapp"),("`2WhatsApp"),ID_DL)
+  ..endlist( )
+  ..("add_url_button|wachat|`2Buka chat WhatsApp|nofla".."gs|")..wa_url( ) ..("|Buka chat WhatsApp owner?|0|0|")..NL
+  ..("add_smalltext|`7Ketik /m atau tap Social Portal ".."untuk membuka menu|")..NL
+  ..("end_dialog|czk_welcome|Tutup||"))
+end
+Menu=function( )
+  show_dialog(("add_label_with_icon|big|`eCZG PROXY `5HOST BJ|le".."ft|")..ID_CHAND..("|")..NL
+  ..("add_smalltext|`7Author `5")..CREATOR..("  `7|  GrowID `e")..who( ) ..("|")..NL
+  ..DIVLINE
+  ..("add_smalltext|`wPot `e")..lock_text(S.pot) ..("  `7|  `wTax `e")..S.tax..("%  `7|  `wMax Gems `e")..S.max_gems..("|")..NL
+  ..("add_smalltext|`wAuto Take ")..onoff(S.auto) ..("  `7|  `wAuto Put ")..onoff(S.auto_put) ..("|")..NL
+  ..("add_spacer|small|")..NL
+  ..sec(("Aksi Cepat"))
+  ..ibtn(("auto_win"),("`2Auto Win"),ID_BGL)
+  ..ibtn(("take_locks"),("`eTake Bet"),ID_BGL)
+  ..ibtn(("cek_gems"),("`5Cek Gems"),ID_GEM)
+  ..ibtn(("take_gems"),("`eTake Gems"),ID_GEM)
+  ..endlist( )
+  ..ibtn(("put_all"),("`5Put All"),ID_CHAND)
+  ..endlist( )
+  ..sec(("Atur"))
+  ..ibtn(("menu_chand"),("`eChandelier"),ID_CHAND)
+  ..ibtn(("menu_hasil"),("`5Gems"),ID_GEM)
+  ..ibtn(("menu_posisi"),("`ePosisi"),ICON_DBOX)
+  ..ibtn(("menu_setting"),("`5Setting"),ID_DL)
+  ..endlist( )
+  ..sec(("Lainnya"))
+  ..ibtn("x_spam","`5Spam",758)
+  ..ibtn(("x_calc"),("`eCalc"),758)
+  ..ibtn(("show_cmds"),("`5Commands"),3210)
+  ..ibtn(("social_real"),("`eSocial"),1366)
+  ..ibtn(("menu_kontak"),("`5Kontak"),ID_BGL)
+  ..endlist( )
+  ..("add_spacer|small|")..NL
+  ..DIVLINE
+  ..("add_smalltext|`5CZG PROXY `7- Host BJ  -  `wCmd:".." `2/h|")..NL
+  ..("end_dialog|czk_menu|Close||"))
+end
+local function CmdMenu( )
+  local function c(cmd,desc)
+    return("add_textbox|`2")..cmd..(" `5")..desc..("|left|")..NL
+  end
+  show_dialog(("add_label_with_icon|big|`eCZG PROXY `5Commands|l".."eft|3210|")..NL
+  ..("add_smalltext|`7Nama panjang lama (/cek, /take, ".."/setkiri, dst) tetap jalan|")..NL
+  ..DIVLINE
+  ..sec(("Menu"))
+  ..c(("/m"),("menu utama (atau tap Social Portal)"))
+  ..c(("/h"),("daftar command ini"))
+  ..c(("/welcome /social"),("sambutan / kontak"))
+  ..sec(("Gems & Hasil"))
+  ..c(("/aw"),("auto win: cek, ambil gems + bet, drop ke pemenan".."g"))
+  ..c(("/ck"),("cek gems kiri vs kanan"))
+  ..c(("/md [1/2]"),("mode cek: 1 kiri/kanan, 2 wrench 1 tile"))
+  ..c(("/mx {jml}"),("batas gems, lebih dari itu jebol (21)"))
+  ..c(("/tg"),("ambil gems"))
+  ..c(("/wp"),("auto pull on/off"))
+  ..sec(("Drop & Pot"))
+  ..c(("/tk"),("ambil lock taruhan ke pot"))
+  ..c(("/wk /wn"),("drop hadiah kiri / kanan"))
+  ..c(("/w /d /b {jml}"),("drop WL / DL / BGL manual"))
+  ..c("/db {jml DL}","double drop: 125 = 1 BGL + 25 DL")
+  ..c(("/tax {%}"),("set tax 0-100"))
+  ..c(("/pot [jml WL]"),("lihat atau set pot"))
+  ..sec(("Otomatis (on/off)"))
+  ..c(("/a"),("auto ambil lock"))
+  ..c(("/tx"),("drop tax otomatis ke Dbox Tax"))
+  ..c(("/brk"),("auto break BGL>DL>WL kalau stok kurang"))
+  ..c(("/cv"),("auto CV: DL numpuk jadi BGL sebelum ambil lock"))
+  ..c(("/zf"),("filter zona gems vs lock"))
+  ..c(("/tp"),("geser ke zona saat ambil/drop"))
+  ..c(("/p"),("auto put chand"))
+  ..sec(("Posisi & Jarak"))
+  ..c(("/sk /sn"),("simpan posisi zona kiri / kanan"))
+  ..c(("/ss kiri/kanan"),("simpan bet + drop satu sisi"))
+  ..c(("/sb kiri/kanan"),("simpan lokasi lock taruhan saja"))
+  ..c(("/st /stl"),("simpan posisi tax / telephone"))
+  ..c(("/sp kiri/kanan [x y]"),("posisi chand tiap sisi"))
+  ..c(("/pa"),("put chand kiri + kanan"))
+  ..c(("/gr {px} /lr {px}"),("radius gems / lock (0 = tile pas)"))
+  ..c(("/r {px}"),("jarak scan (480)"))
+  ..c(("/f"),("tukar arah kiri/kanan"))
+  ..sec(("Bank, Modal & Calc"))
+  ..c(("/wd /dp {jml}"),("ambil / simpan BGL"))
+  ..c(("/ml /sml {wl}"),("untung rugi / set modal awal"))
+  ..c(("/sm"),("show modal saat wrench pemain").." (tidak bareng Auto Pull)")
+  ..c(("/c /cu"),("kalkulator / hitung di chat"))
+  ..sec("Spam & Pull")
+  ..c("/spam","menu spam + pesan pull")
+  ..c("/rainbow","teks pelangi")
+  ..c("/emoji","emoji acak")
+  ..sec(("Lainnya"))
+  ..c(("/dbg"),("nama paket tombol di konsol"))
+  ..("add_spacer|small|")..NL
+  ..DIVLINE
+  ..("add_smalltext|`5CZG PROXY `7- Host BJ|")..NL
+  ..("end_dialog|czk_cmds|Tutup||"))
+end
+local function SocialMenu( )
+  show_dialog(("add_label_with_icon|big|`eKontak `2")..CREATOR..("|left|")..ID_BGL..("|")..NL
+  ..("add_textbox|`9Discord `7: `w")..SOCIAL_DISCORD..("|left|")..NL
+  ..("add_textbox|`2WhatsApp `7: `w")..SOCIAL_WHATSAPP..("|left|")..NL
+  ..("add_spacer|small|")..NL
+  ..("add_button|soc_discord|`9Kirim Discord ke chat|n".."oflags|0|0|")..NL
+  ..("add_url_button|wachat|`2Buka chat WhatsApp|nofla".."gs|")..wa_url( ) ..("|Buka chat WhatsApp owner?|0|0|")..NL
+  ..("add_button|soc_whatsapp|`2Kirim WhatsApp ke chat".."|noflags|0|0|")..NL
+  ..("end_dialog|czk_social|Close||"))
+end
+local HandleChat
+local ALIAS= {
+  [("/m")] =("/win"), [("/h")] =("/cmd"),
+  [("/ck")] =("/cek"), [("/md")] =("/mode"), [("/mx")] =("/max"),
+  [("/tk")] =("/take"), [("/a")] =("/auto"), [("/p")] =("/put"),
+  [("/tx")] =("/taxdrop"), [("/gr")] =("/gemr"), [("/lr")] =("/lockr"),
+  [("/r")] =("/range"), [("/f")] =("/flip"),
+  [("/sk")] =("/setkiri"), [("/sn")] =("/setkanan"), [("/ss")] =("/setsisi"),
+  [("/sb")] =("/setbet"), [("/st")] =("/settax"), [("/stl")] =("/settel"), [("/sp")] =("/setpos"),
+  [("/ml")] =("/modal"), [("/sml")] =("/setmodal"), [("/c")] =("/calc"), [("/cu")] =("/calcu"),
+}
+local function alias(t)
+  local c,rest=t:match(("^(/%w+)(.*)$"))
+  if c and ALIAS[c]then
+    return ALIAS[c] ..rest
+  end
+  return t
+end
+function X.bank(mode,n)
+  n=math.floor(tonumber(n)or 0)
+  if n<=0 then
+    overlay(("`4Jumlah BGL harus lebih dari 0"))return
+  end
+  if busy( )then
+    overlay(("`4Masih ada proses berjalan"))return
+  end
+  local before=inv(ID_BGL)
+  if mode==("dp")then
+    if before<n then
+      overlay(("`4Kurang ").. (n-before) ..(" BGL"))return
+    end
+    SendPacket(2,("action|dialog_return")..NL..("dialog_name|bank_deposit")..NL..("bgl_count|")..n)
+    if X.bankbgl then
+      X.bankbgl=X.bankbgl+n
+    end
+    say(("DEPOSIT : ")..n..(" BGL"))
+    return
+  end
+  SendPacket(2,("action|dialog_return")..NL..("dialog_name|bank_withdraw")..NL..("bgl_count|")..n)
+  local t=0
+  local function cek( )
+    local dapat=inv(ID_BGL) -before
+    if dapat>0 then
+      if X.bankbgl then
+        X.bankbgl=math.max(0,X.bankbgl-n)
+      end
+      say(("WITHDRAW : ")..math.min(dapat,n) ..(" BGL"))
+      return
+    end
+    t=t+1
+    if t>=15 then
+      overlay(("`4Withdraw gagal, saldo bank kosong / kurang"))return
+    end
+    push( {k=("wait"),n=1} )
+    push( {k=("fn"),f=cek} )
+  end
+  push( {k=("fn"),f=cek} )
+end
+function X.calc_menu(hasil,a,b)
+  show_dialog(sub_head(("`eBasic `5Calculator"),758,("Isi 2 angka lalu pilih operasi"))
+  .. (hasil and(("add_textbox|`2")..hasil..("|")..NL)or(string.char()))
+  ..("add_text_input|calc_n1|1st Number:|").. (a or("0")) ..("|20|")..NL
+  ..("add_text_input|calc_n2|2nd Number:|").. (b or("0")) ..("|20|")..NL
+  ..("add_button|calc_add|Add (+)|noflags|0|0|")..NL
+  ..("add_button|calc_sub|Substract (-)|noflags|0|0|")..NL
+  ..("add_button|calc_mul|Multiply (*)|noflags|0|0|")..NL
+  ..("add_button|calc_div|Divide (/)|noflags|0|0|")..NL
+  ..("add_spacer|small|")..NL
+  ..("add_button|menu_back|Back|noflags|0|0|")..NL
+  ..("end_dialog|czk_calc|Close||"))
+end
+function X.bank_menu( )
+  show_dialog(sub_head(("`eCZG PROXY `5Bank"),ID_BGL,("BGL di tas: ")..inv(ID_BGL) ..("  |  di bank: ").. (X.bankbgl or("?")) )
+  ..("add_text_input|bank_n|Jumlah BGL||4|")..NL
+  ..("add_button|bank_wd|Withdraw|noflags|0|0|")..NL
+  ..("add_button|bank_dp|Deposit|noflags|0|0|")..NL
+  ..("add_button|menu_back|Back|noflags|0|0|")..NL
+  ..("end_dialog|czk_bank|Close||"))
+end
+function X.total_wl( )
+  return inv(ID_WL) +inv(ID_DL) *100+ (inv(ID_BGL) + (X.bankbgl or 0) ) *10000+inv(ID_BLACK) *1000000
+end
+function X.read_bank(d)
+  local lw=d:lower( )
+  if not(lw:find(("end_dialog|bank"),1,true)or(lw:find(("bank"),1,true)and(lw:find(("blue gem"),1,true)or lw:find(("bgl"),1,true) ) ) )then
+    return
+  end
+  local c=d:gsub(("`."),(string.char()))
+  local n=c:match(("[Bb]lue [Gg]em [Ll]ocks?[^%d\010|]*(%d[%d,]*)"))or c:match(("(%d[%d,]*)%s*[Bb]lue [Gg]em [Ll]ocks?"))
+  or c:match(("BGLs?[^%d\010|]*(%d[%d,]*)"))or c:match(("(%d[%d,]*)%s*BGLs?"))
+  local v=n and tonumber( (n:gsub((","),(string.char())) ) )
+  if v then
+    if X.bankbgl==nil and X.base then
+      X.base=X.base+v*10000
+    end
+    X.bankbgl=v
+  end
+end
+function X.modal_menu( )
+  local now=X.total_wl( )
+  X.base=X.base or now
+  local diff=now-X.base
+  local col= (diff>0 and("`2+"))or(diff<0 and("`4-"))or("`w")
+  local function row(k,v)return("add_textbox|`w")..k..(" : ")..v..("|left|")..NL
+end
+show_dialog(sub_head(("`eModal `5Tracker"),ID_BGL,("Pantau untung / rugi"))
+..row(("Modal awal"),("`9")..lock_text(X.base) )
+..row(("Saldo sekarang"),("`9")..lock_text(now) )
+..row(("Profit/Loss"),col..lock_text(math.abs(diff) ) )
+..sec(("Isi Backpack"))
+..row(("World Lock"),("`9")..inv(ID_WL) )
+..row(("Diamond Lock"),("`9")..inv(ID_DL) )
+..row(("Blue Gem Lock"),("`9")..inv(ID_BGL) )
+..row(("Black Gem Lock"),("`9")..inv(ID_BLACK) )
+..row(("BGL di Bank"),X.bankbgl and(("`c")..X.bankbgl)or("`4belum terbaca (buka bank sekali)"))
+..("add_button|modalreset|`2Reset modal (pakai saldo".." sekarang)|noflags|0|0|")..NL
+..("add_button|menu_back|Back|noflags|0|0|")..NL
+..("end_dialog|czk_modal|Close||"))
+end
+function X.toggle_sm( )
+  if not X.sm and S.pull then
+    S.pull=false
+    overlay("`4Auto Pull otomatis OFF, tidak bisa dipakai bareng Show Modal")
+  end
+  X.sm=not X.sm
+  say(("MODAL ")..onoff(X.sm) )
+end
+function X.dialog(str)
+  local btn=str:match(("buttonClicked|([^\010|]+)"))
+  if btn==("menu_back")then
+    Menu( )
+  elseif btn and btn:match(("^calc_"))then
+    local sym= {calc_add=("+"),calc_sub=("-"),calc_mul=("*"),calc_div=("/")}
+    local function num(key)
+      local s= (str:match(key..("|([^\010|]*)"))or(string.char())) :gsub(("%s+"),(string.char())) :gsub((","),("."))
+      if s==(string.char())then
+        s=("0")
+      end
+      return s,tonumber(s)
+    end
+    local s1,x=num(("calc_n1"))
+    local s2,y=num(("calc_n2"))
+    local op,r=sym[btn] ,nil
+    if op and x and y then
+      if op==("+")then
+        r=x+y
+      elseif op==("-")then
+        r=x-y
+      elseif op==("*")then
+        r=x*y
+      elseif y~=0 then
+        r=x/y
+      end
+    end
+    if r then
+      local out=s1..(" ")..op..(" ")..s2..(" = ")..string.format(("%.10g"),r)
+      say(("CALC : ")..out)
+      X.calc_menu(out,s1,s2)
+    else
+      X.calc_menu(("`4Angka tidak valid / dibagi 0"),s1,s2)
+    end
+  elseif btn==("modalreset")then
+    X.base=X.total_wl( )
+    X.modal_menu( )
+  elseif btn==("bank_wd")or btn==("bank_dp")then
+    X.bank( (btn==("bank_dp"))and("dp")or("wd"),str:match(("bank_n|(%d+)")) )
+  end
+end
+function X.chat(t)
+  local cmd,arg=t:match(("^(/%a+)%s*(.-)%s*$"))
+  if cmd==("/sm")then
+    X.toggle_sm( )
+  elseif cmd=="/spam"then
+    X.spam_menu( )
+  elseif cmd=="/rainbow"then
+    X.rainbow_on=not X.rainbow_on say("RAINBOW TEKS "..onoff(X.rainbow_on) )
+  elseif cmd=="/emoji"then
+    X.emoji_on=not X.emoji_on say("RANDOM EMOJI "..onoff(X.emoji_on) )
+  elseif cmd==("/modal")or cmd==("/showmodal")then
+    X.modal_menu( )
+  elseif cmd==("/setmodal")then
+    X.base=tonumber(arg)or X.total_wl( )
+    say(("MODAL : ")..lock_text(X.base) )
+  elseif cmd==("/wd")then
+    X.bank(("wd"),arg)
+  elseif cmd==("/dp")or cmd==("/depo")then
+    X.bank(("dp"),arg)
+  elseif cmd==("/calc")then
+    if arg==(string.char())then
+      X.calc_menu( )
+    else
+      local r=X.eval(arg)
+      if r then
+        say(arg..(" = ")..r)
+      else
+        overlay(("`4Format salah"))
+      end
+    end
+  elseif cmd==("/calcu")then
+    X.calcu,X.total=not X.calcu,0
+    say(("CALCU ")..onoff(X.calcu) )
+  elseif X.calcu and t:sub(1,1) ~=("/")and t:match(("^[%d%.%+%-%*/%(%)%s]+$"))and t:match(("%d"))then
+    local r,v=X.eval(t)
+    if t:match(("^%s*%d+%.?%d*%s*$"))then
+      X.total=X.total+v
+      say(("+")..r..(" = ")..string.format(("%.10g"),X.total) )
+    elseif r then
+      X.total=v
+      say(t..(" = ")..r)
+    else
+      return false
+    end
+  else
+    return false
+  end
+  return true
+end
+local buttons= {
+  x_spam=function( )X.spam_menu( )
+  end
+  ,
+  x_calc=function( )X.calc_menu( )
+  end
+  ,
+  x_modal=function( )X.modal_menu( )
+  end
+  ,
+  x_bank=function( )X.bank_menu( )
+  end
+  ,
+  x_sm=function( )X.toggle_sm( )Menu( )
+  end
+  ,
+  take_locks=function( )take_locks(false)
+  end
+  ,
+  auto_win=function( )auto_win(false)
+  end
+  ,
+  cek_gems=function( )
+    if S.cek_mode==2 then
+      cek_tile( )
+    else
+      auto_win(true)
+    end
+  end
+  ,
+  mode_1=function( )HandleChat(("/mode 1"))MenuHasil( )
+  end
+  ,
+  mode_2=function( )HandleChat(("/mode 2"))MenuHasil( )
+  end
+  ,
+  cek_mode=function( )HandleChat(("/mode"))MenuHasil( )
+  end
+  ,
+  pull_toggle=function( )HandleChat(("/wp"))MenuHasil( )
+  end
+  ,
+  win_kiri=function( )win(("kiri"))
+  end
+  ,
+  win_kanan=function( )win(("kanan"))
+  end
+  ,
+  take_gems=take_gems,
+  put_all=put_all,
+  chand_kiri=function( )put_sides( {("kiri")} )
+  end
+  ,
+  chand_kanan=function( )put_sides( {("kanan")} )
+  end
+  ,
+  pos_kiri=function( )set_pos(("kiri"),nil,nil)MenuChand( )
+  end
+  ,
+  pos_kanan=function( )set_pos(("kanan"),nil,nil)MenuChand( )
+  end
+  ,
+  auto_put=function( )HandleChat(("/put"))MenuChand( )
+  end
+  ,
+  q_break=function( )HandleChat(("/brk"))Menu( )
+  end
+  ,
+  q_cv=function( )HandleChat(("/cv"))Menu( )
+  end
+  ,
+  q_zone=function( )HandleChat(("/zf"))Menu( )
+  end
+  ,
+  q_pull=function( )HandleChat(("/wp"))Menu( )
+  end
+  ,
+  q_take=function( )HandleChat(("/auto"))Menu( )
+  end
+  ,
+  q_put=function( )HandleChat(("/put"))Menu( )
+  end
+  ,
+  s_tp=function( )HandleChat(("/tp"))MenuSetting( )
+  end
+  ,
+  s_taxdrop=function( )HandleChat(("/taxdrop"))MenuSetting( )
+  end
+  ,
+  auto_break=function( )HandleChat(("/brk"))MenuSetting( )
+  end
+  ,
+  auto_cv=function( )HandleChat(("/cv"))MenuSetting( )
+  end
+  ,
+  zone_filter=function( )HandleChat(("/zf"))MenuSetting( )
+  end
+  ,
+  auto=function( )HandleChat(("/auto"))MenuHasil( )
+  end
+  ,
+  tax_drop=function( )HandleChat(("/taxdrop"))MenuPosisi( )
+  end
+  ,
+  tp_toggle=function( )HandleChat(("/tp"))MenuPosisi( )
+  end
+  ,
+  set_kiri=function( )HandleChat(("/setkiri"))MenuPosisi( )
+  end
+  ,
+  pos_sisi_kiri=function( )HandleChat(("/setsisi kiri"))MenuPosisi( )
+  end
+  ,
+  pos_sisi_kanan=function( )HandleChat(("/setsisi kanan"))MenuPosisi( )
+  end
+  ,
+  bet_kiri=function( )HandleChat(("/setbet kiri"))MenuPosisi( )
+  end
+  ,
+  bet_kanan=function( )HandleChat(("/setbet kanan"))MenuPosisi( )
+  end
+  ,
+  set_kanan=function( )HandleChat(("/setkanan"))MenuPosisi( )
+  end
+  ,
+  pos_tax=function( )HandleChat(("/settax"))MenuPosisi( )
+  end
+  ,
+  pos_tel=function( )HandleChat(("/settel"))MenuPosisi( )
+  end
+  ,
+  show_cmds=CmdMenu,
+  menu_chand=MenuChand,
+  menu_hasil=MenuHasil,
+  menu_posisi=MenuPosisi,
+  menu_setting=MenuSetting,
+  menu_kontak=MenuKontak,
+  menu_back=function( )Menu( )
+  end
+  ,
+  social=SocialMenu,
+  soc_discord=function( )chat(tag( ) ..("Discord: ")..SOCIAL_DISCORD)
+  end
+  ,
+  soc_whatsapp=function( )chat(tag( ) ..("WhatsApp: ")..SOCIAL_WHATSAPP)
+  end
+  ,
+  social_real=function( )
+    InternalSend=true
+    pcall(SendPacket,2,("action|friends"))
+    InternalSend=false
+  end
+  ,
+}
+HandleChat=function(t)
+  if t==("/win")then
+    Menu( )return true
+  end
+  if t==("/cmd")then
+    CmdMenu( )return true
+  end
+  if t==("/welcome")then
+    Welcome( )return true
+  end
+  if t==("/social")then
+    SocialMenu( )return true
+  end
+  if t==("/post") then
+    S.after_aw=not S.after_aw
+    say(("`wAuto Ambil Chand + Put ")..(S.after_aw and ("`2ON") or ("`4OFF")))
+    return true
+  end
+  if t==("/aw")then
+    auto_win(false)return true
+  end
+  if t==("/cek")then
+    if S.cek_mode==2 then
+      cek_tile( )
+    else
+      auto_win(true)
+    end
+    return true
+  end
+  if t==("/wp")then
+    if not S.pull and X.sm then
+      X.sm=false
+      overlay("`4Show Modal otomatis OFF, tidak bisa dipakai bareng Auto Pull")
+    end
+    S.pull=not S.pull
+    say(("`wAuto Pull ")..onoff(S.pull) )
+    return true
+  end
+  if t==("/mode")or t:match(("^/mode%s+[12]$"))then
+    local m=t:match(("^/mode%s+([12])$"))
+    if m then
+      S.cek_mode=tonumber(m)
+    else
+      S.cek_mode= (S.cek_mode==1)and 2 or 1
+    end
+    if S.cek_mode==1 then
+      say(("MODE : KIRI - KANAN"))
+    else
+      say(("MODE : 1 TILE"))
+    end
+    return true
+  end
+  local ss=t:match(("^/setsisi%s+(%a+)$"))
+  if ss then
+    if ss~=("kiri")and ss~=("kanan")then
+      overlay(("`4Pakai /setsisi kiri atau /setsisi kanan"))return true
+    end
+    local me=me_info( )
+    if not me then
+      overlay(("`4Posisi pemain tidak terbaca"))return true
+    end
+    S.zone[ss] = {x=me.pos.x,y=me.pos.y}
+    S.bet[ss] = {x=me.pos.x,y=me.pos.y}
+    say(("Set ")..ss)
+    plog(("Posisi ")..ss..(" (bet + drop) = `2")..math.floor(me.pos.x) ..(",")..math.floor(me.pos.y) )
+    return true
+  end
+  local bs=t:match(("^/setbet%s+(%a+)$"))
+  if bs then
+    if bs~=("kiri")and bs~=("kanan")then
+      overlay(("`4Pakai /setbet kiri atau /setbet kanan"))return true
+    end
+    local me=me_info( )
+    if not me then
+      overlay(("`4Posisi pemain tidak terbaca"))return true
+    end
+    S.bet[bs] = {x=me.pos.x,y=me.pos.y}
+    say(("Set Bet ")..bs)
+    return true
+  end
+  if t==("/tp")then
+    S.tp=not S.tp
+    say(("TP ")..onoff(S.tp) )
+    return true
+  end
+  if t==("/setkiri")or t==("/setkanan")then
+    local me=me_info( )
+    if not me then
+      overlay(("`4Posisi pemain tidak terbaca"))return true
+    end
+    local sd=("kanan")
+    if t==("/setkiri")then
+      sd=("kiri")
+    end
+    S.zone[sd] = {x=me.pos.x,y=me.pos.y}
+    say(("`2Zona ")..sd..(" disimpan"))
+    plog(("Zona ")..sd..(" = `2")..math.floor(me.pos.x) ..(",")..math.floor(me.pos.y) )
+    return true
+  end
+  local rg=t:match(("^/range%s+(%d+)$"))
+  if rg then
+    local value=tonumber(rg)
+    if value<32 or value>2000 then
+      overlay(("`4Range harus 32-2000 px"))
+    else
+      S.range=value
+      say(("`2Jarak scan = ")..S.range..(" px"))
+    end
+    return true
+  end
+  if t==("/max")then
+    say(("`wMax gems: `2")..S.max_gems)return true
+  end
+  local mg=t:match(("^/max%s+(%d+)$"))
+  if mg then
+    local value=tonumber(mg)
+    if value<1 or value>999 then
+      overlay(("`4Max gems harus 1-999"))
+    else
+      S.max_gems=value
+      say(("`2Max gems = ")..S.max_gems..(" (lebih dari ini jebol)"))
+    end
+    return true
+  end
+  if t==("/wk")then
+    win(("kiri"))return true
+  end
+  if t==("/wn")then
+    win(("kanan"))return true
+  end
+  if t==("/take")then
+    take_locks(false)return true
+  end
+  if t==("/tg")then
+    take_gems( )return true
+  end
+  if t==("/auto")then
+    S.auto=not S.auto
+    say(("`wAuto Take ")..onoff(S.auto) )
+    return true
+  end
+  if t==("/put")then
+    S.auto_put=not S.auto_put
+    say(("`wAuto Put Chand ")..onoff(S.auto_put) )
+    if S.auto_put and(S.put.kiri==nil or S.put.kanan==nil)then
+      S.auto_put=false
+      overlay(("`4Set posisi Chand kiri dan kanan dulu. Auto Put".." tetap OFF."))
+    elseif S.auto_put and inv(ID_CHAND) <2 then
+      S.auto_put=false
+      overlay(("`4Butuh minimal 2 Chand. Auto Put tetap OFF."))
+    end
+    return true
+  end
+  if t==("/flip")then
+    S.flag_left,S.flag_right=S.flag_right,S.flag_left
+    say(("`2Arah kiri/kanan ditukar"))
+    return true
+  end
+  if t==("/setpos")then
+    set_pos(nil)return true
+  end
+  local sp=t:match(("^/setpos%s+(%a+)$"))
+  if sp then
+    set_pos(sp,nil,nil)return true
+  end
+  local sq,px,py=t:match(("^/setpos%s+(%a+)%s+(%d+)%s+(%d+)$"))
+  if sq then
+    set_pos(sq,tonumber(px) ,tonumber(py) )return true
+  end
+  if t==("/settel")then
+    local me=me_info( )
+    if not me then
+      overlay(("`4Posisi pemain tidak terbaca"))return true
+    end
+    S.zone.tel= {x=me.pos.x,y=me.pos.y}
+    say(("Set Telepon"))
+    return true
+  end
+  if t==("/settax")then
+    local me=me_info( )
+    if not me then
+      overlay(("`4Posisi pemain tidak terbaca"))return true
+    end
+    S.zone.tax= {x=me.pos.x,y=me.pos.y}
+    say(("Set Tax"))
+    return true
+  end
+  if t==("/pa")then
+    put_all( )return true
+  end
+  if t==("/dbg")then
+    S.dbg=not S.dbg
+    overlay(("`wDebug paket ")..onoff(S.dbg) )
+    return true
+  end
+  if t==("/cv")then
+    S.autocv=not S.autocv
+    say(("CV ")..onoff(S.autocv) )
+    return true
+  end
+  if t==("/brk")then
+    S.autobreak=not S.autobreak
+    say(("Break ")..onoff(S.autobreak) )
+    return true
+  end
+  if t==("/zf")then
+    S.zonefilter=not S.zonefilter
+    say(("Zona ")..onoff(S.zonefilter) )
+    if S.zonefilter and( #gem_anchors( ) ==0 and#bet_anchors( ) ==0)then
+      overlay(("`4Filter belum aktif: set posisi Chand (/setpos)".." dan Dbox (/setsisi) dulu"))
+    end
+    return true
+  end
+  local gr=t:match(("^/gemr%s+(%d+)$"))
+  if gr then
+    local value=tonumber(gr)
+    if value>2000 then
+      overlay(("`4Gem radius maksimal 2000 px (0 = hanya tile ch".."and)"))
+    else
+      S.gem_r=value
+      say(("`2Gem radius dari chand = ").. (value==0 and("hanya tile chand")or(value..(" px")) ) )
+    end
+    return true
+  end
+  local lr=t:match(("^/lockr%s+(%d+)$"))
+  if lr then
+    local value=tonumber(lr)
+    if value>500 then
+      overlay(("`4Lock radius maksimal 500 px (0 = hanya tile be".."t)"))
+    else
+      S.lock_r=value
+      say(("`2Lock radius dari bet Dbox = ").. (value==0 and("hanya tile bet")or(value..(" px")) ) )
+    end
+    return true
+  end
+  if t==("/taxdrop")then
+    S.tax_drop=not S.tax_drop
+    overlay(("`wDrop Tax ")..onoff(S.tax_drop) .. ( (S.tax_drop and S.zone.tax==nil)and(" `4(posisi tax belum diset: /settax)")or(string.char())) )
+    return true
+  end
+  if t==("/pot")then
+    say(("`wPot: `2")..lock_text(S.pot) )
+    plog(("Pot `2")..lock_text(S.pot) ..(" `w| Bayar `2")..lock_text(payout( ) ) )
+    return true
+  end
+  local pv=t:match(("^/pot%s+(%d+)$"))
+  if pv then
+    S.pot=tonumber(pv)
+    say(("`2Pot diset: `w")..lock_text(S.pot) )
+    return true
+  end
+  local n=t:match(("^/tax%s+([%d%.]+)$"))
+  if n then
+    set_tax(n)return true
+  end
+  local dbn=t:lower( ) :match("^/db%s+(%d+)$")
+  if dbn then
+    local cnt=tonumber(dbn)
+    if cnt<=0 then
+      return true
+    end
+    local nb=math.floor(cnt/100)
+    local nd=cnt%100
+    local r,emsg=plan_pay( { {nb=nb,nd=nd,nw=0} } )
+    if not r then
+      overlay(emsg)
+    else
+      say("DB "..cnt.." DL = "..nb.." BGL "..nd.." DL")
+      queue_pay(r[1] )
+    end
+    return true
+  end
+  local lk,amt=t:match(("^/([wdb])%s+(%d+)$"))
+  if lk then
+    local id=ID_WL
+    if lk==("d")then
+      id=ID_DL
+    end
+    if lk==("b")then
+      id=ID_BGL
+    end
+    local cnt=tonumber(amt)
+    if cnt<=0 then
+      return true
+    end
+    local nb,nd,nw=0,0,0
+    if lk==("b")then
+      nb=cnt
+    elseif lk==("d")then
+      nd=cnt
+    else
+      nw=cnt
+    end
+    local r,emsg=plan_pay( { {nb=nb,nd=nd,nw=nw} } )
+    if not r then
+      overlay(emsg)
+    else
+      queue_pay(r[1] )
+    end
+    return true
+  end
+  return false
+end
+X.tagchat,X.tagn,X.tagi=true, {"CHEZEKU","GANG"} ,0
+X.rainbow_on,X.emoji_on=false,false
+X.pm_on,X.pm_text=true,"`2GAS `eBANG? `5(`c{name}`5)"
+X.spam= {on=false,msg="",iv=10,el=0}
+X.RB= {"`4","`6","`9","`2","`c","`e","`5"}
+X.EMO= {"(lol)","(cool)","(love)","(wink)","(kiss)","(yes)","(shy)","(wow)","(wl)","(sleep)"}
+function X.cl(t)
+  t=tostring(t or""):gsub("[|\n]"," ")
+  t=t:gsub("^%s+",""):gsub("%s+$","")
+  return t
+end
+function X.rainbow(text)
+  local out,n,pos= { } ,0,1
+  local t=tostring(text)
+  local plain=t:gsub("`.","")
+  if#plain*3>110 then
+    local i=0
+    for w in t:gmatch("%S+")do
+      i=i+1
+      out[ #out+1] =X.RB[(i% #X.RB) +1] ..w
+    end
+    return table.concat(out," ")
+  end
+  while pos<= #t do
+    local s2,e2=t:find("^%(%a+%)",pos)
+    if s2 then
+      out[ #out+1] =t:sub(pos,e2)
+      pos=e2+1
+    else
+      local c=t:sub(pos,pos)
+      if c==" " then
+        out[ #out+1] =" "
+      else
+        n=n+1
+        out[ #out+1] =X.RB[(n% #X.RB) +1] ..c
+      end
+      pos=pos+1
+    end
+  end
+  return table.concat(out)
+end
+function X.emo()
+  local n= #X.EMO
+  local ok,i=pcall(math.random,1,n)
+  if not ok or not i then
+    i=(NowT%n) +1
+  end
+  return X.EMO[i]
+end
+function X.deco(text)
+  local b=tostring(text)
+  if X.rainbow_on then
+    b=X.rainbow(b)
+  end
+  if X.emoji_on then
+    b=b.." "..X.emo( )
+  end
+  return b
+end
+function X.send_tagged(text)
+  local nm=X.tagn[(X.tagi% #X.tagn) +1]
+  X.tagi=X.tagi+1
+  chat("`5[`e"..nm.."`5] `5"..X.deco(text) )
+end
+function X.spam_start()
+  if X.spam.msg=="" then
+    overlay("`4Pesan spam kosong")return
+  end
+  X.spam.on=true
+  X.spam.el=0
+  say("AUTO SPAM "..onoff(true) )
+end
+function X.spam_stop()
+  X.spam.on=false
+  X.spam.el=0
+  say("AUTO SPAM "..onoff(false) )
+end
+function X.spam_save(str)
+  local function f(k)return str:match(k.."|([^\n|]*)")
+  end
+  local pm=f("pm_text")
+  if pm then
+    pm=X.cl(pm)
+    if pm~="" then
+      X.pm_text=pm
+    end
+  end
+  local sm=f("spam_msg")
+  if sm then
+    X.spam.msg=X.cl(sm)
+  end
+  local iv=tonumber(f("spam_iv")or"")
+  if iv then
+    iv=math.floor(iv)
+    if iv<1 then
+      iv=1
+    end
+    if iv>3600 then
+      iv=3600
+    end
+    X.spam.iv=iv
+  end
+end
+function X.spam_menu()
+  local function row(id,name,on)
+    return"add_button|"..id.."|`w"..name..": "..onoff(on) .."|noflags|0|0|"..NL
+  end
+  show_dialog(sub_head("`eSpam `5Menu",758,"teks, pull message, auto spam")
+  ..sec("Teks")
+  ..row("sp_rainbow","Rainbow Teks",X.rainbow_on)
+  ..row("sp_emoji","Random Emoji",X.emoji_on)
+  ..sec("Pull Message")
+  ..row("sp_pm","Pull Message",X.pm_on)
+  .."add_smalltext|`7{name} = nama pemain|"..NL
+  .."add_text_input|pm_text|Pesan Pull|"..X.pm_text.."|120|"..NL
+  ..sec("Auto Spam")
+  .."add_smalltext|`wStatus "..onoff(X.spam.on) .."  `7-  `wJeda `9"..X.spam.iv.." detik|"..NL
+  .."add_text_input|spam_msg|Pesan Spam|"..X.spam.msg.."|120|"..NL
+  .."add_text_input|spam_iv|Jeda (detik)|"..X.spam.iv.."|5|"..NL
+  .."add_button|sp_start|`2Mulai Spam|noflags|0|0|"..NL
+  .."add_button|sp_stop|`4Stop Spam|noflags|0|0|"..NL
+  .."add_button|sp_save|`2Simpan|noflags|0|0|"..NL
+  ..sub_end("czk_spam") )
+end
+function X.pname(nid)
+  local id=tonumber(nid)
+  local name="netid "..tostring(nid)
+  if GetPlayer~=nil and id then
+    local ok,pl=pcall(GetPlayer,id)
+    if ok and type(pl)=="table" and pl.name then
+      local n=tostring(pl.name):gsub("`.","")
+      n=n:gsub("^%s+","")
+      n=n:gsub("%s+$","")
+      if n~="" then
+        name=n
+      end
+    end
+  end
+  return name
+end
+function X.spam_tick()
+  if X.spam and X.spam.on then
+    X.spam.el=X.spam.el+1
+    if X.spam.el>=X.spam.iv*10 then
+      X.spam.el=0
+      if X.spam.msg~="" then
+        pcall(X.send_tagged,X.spam.msg)
+      end
+    end
+  end
+end
+local function CZKHook(ptype,str)
+  if InternalSend then
+    return false
+  end
+  if S.dbg and str:find(("action|"),1,true)then
+    log(("`8[dbg] `w").. (str:sub(1,220) :gsub(("\010"),(" ; ")) ) )
+  end
+  if S.pull and str:match(("^action|wrench"))then
+    local nid=str:match(("netid|(%-?%d+)"))
+    local me=me_info( )
+    local mine=nil
+    if me then
+      mine=tostring(me.netid or me.netID)
+    end
+    if nid and nid~=mine then
+      pull_player(nid)
+      say(("Pull OK"))
+      return true
+    end
+  end
+  if str:match(("^action|friends"))then
+    Menu( )
+    return true
+  end
+  if str:find(("dialog_name|czk_menu"),1,true)then
+    local ti=str:match(("tax_input|([^\010|]*)"))
+    if ti and ti~=(string.char())and tonumber(ti) ~=S.tax then
+      set_tax(ti)
+    end
+    local mi=tonumber(str:match(("max_input|([^\010|]*)"))or(string.char()))
+    if mi and mi>0 and mi~=S.max_gems then
+      S.max_gems=math.floor(mi)
+    end
+    local gi=tonumber(str:match(("gemr_input|([^\010|]*)"))or(string.char()))
+    if gi and gi>=0 and gi<=2000 then
+      S.gem_r=math.floor(gi)
+    end
+    local li=tonumber(str:match(("lockr_input|([^\010|]*)"))or(string.char()))
+    if li and li>=0 and li<=500 then
+      S.lock_r=math.floor(li)
+    end
+    local btn=str:match(("buttonClicked|([^\010|]+)"))
+    if btn==("set_cfg")then
+      overlay(("`2Pengaturan diterapkan"))
+      MenuSetting( )
+    elseif btn and buttons[btn]then
+      buttons[btn] ( )
+    end
+    return true
+  end
+  if str:find(("dialog_name|czk_welcome"),1,true)then
+    local wb=str:match(("buttonClicked|([^\010|]+)"))
+    if wb==("w_menu")then
+      Menu( )
+    elseif wb==("soc_discord")and SOCIAL_DISCORD~=(string.char())then
+      chat(tag( ) ..("Discord: ")..SOCIAL_DISCORD)
+    elseif wb==("soc_whatsapp")and SOCIAL_WHATSAPP~=(string.char())then
+      chat(tag( ) ..("WhatsApp: ")..SOCIAL_WHATSAPP)
+    end
+    return true
+  end
+  if str:find(("dialog_name|czk_calc"),1,true)or str:find(("dialog_name|czk_bank"),1,true)or str:find(("dialog_name|czk_modal"),1,true)then
+    X.dialog(str)
+    return true
+  end
+  if str:find("dialog_name|czk_spam",1,true)then
+    X.spam_save(str)
+    local b=str:match("buttonClicked|([^\n|]+)")
+    if b=="menu_back"then
+      Menu( )return true
+    end
+    if b=="sp_start"then
+      X.spam_start( )
+    elseif b=="sp_stop"then
+      X.spam_stop( )
+    elseif b=="sp_rainbow"then
+      X.rainbow_on=not X.rainbow_on say("RAINBOW TEKS "..onoff(X.rainbow_on) )
+    elseif b=="sp_emoji"then
+      X.emoji_on=not X.emoji_on say("RANDOM EMOJI "..onoff(X.emoji_on) )
+    elseif b=="sp_pm"then
+      X.pm_on=not X.pm_on say("PULL MESSAGE "..onoff(X.pm_on) )
+    elseif b=="sp_save"then
+      overlay("`2Pengaturan tersimpan")
+    end
+    if b then
+      X.spam_menu( )
+    end
+    return true
+  end
+  if str:find(("dialog_name|czk_cmds"),1,true)then
+    return true
+  end
+  if str:find(("dialog_name|czk_social"),1,true)then
+    local sb=str:match(("buttonClicked|([^\010|]+)"))
+    if sb==("soc_discord")and SOCIAL_DISCORD~=(string.char())then
+      chat(tag( ) ..("Discord: ")..SOCIAL_DISCORD)
+    end
+    if sb==("soc_whatsapp")and SOCIAL_WHATSAPP~=(string.char())then
+      chat(tag( ) ..("WhatsApp: ")..SOCIAL_WHATSAPP)
+    end
+    return true
+  end
+  if not str:find(("action|input"),1,true)then
+    return false
+  end
+  local t=str:match(("\010|?text|([^\010]*)"))
+  if not t then
+    return false
+  end
+  t=alias(t)
+  if X.chat(t)then
+    return true
+  end
+  if t:sub(1,1) ~=("/")then
+    if X.tagchat and t~=(string.char())then
+      X.send_tagged(t)
+      return true
+    end
+    return false
+  end
+  return HandleChat(t)
+end
+local function RawHook(a,b)
+  local pkt=a
+  if type(a) ~=("table")then
+    pkt=b
+  end
+  if type(pkt) ~=("table")then
+    return false
+  end
+  local pt=tonumber(pkt.type or pkt.ptype)
+  local val=tonumber(pkt.value or pkt.item or pkt.itemid)
+  if S.dbg and pt==3 then
+    log(("`8[dbg] `wraw type=3 value=")..tostring(val) ..(" tile=")..tostring(pkt.int_x or pkt.px) ..(",")..tostring(pkt.int_y or pkt.py) )
+  end
+  if S.cek_mode~=2 then
+    return false
+  end
+  if pt==3 and val==WRENCH_ID then
+    local tx=tonumber(pkt.int_x or pkt.px or pkt.tilex or pkt.tile_x)
+    local ty=tonumber(pkt.int_y or pkt.py or pkt.tiley or pkt.tile_y)
+    if tx and ty then
+      pcall(wrench_one,tx*32+16,ty*32+16)
+    else
+      overlay(("`4Koordinat tile wrench tidak terbaca (coba /dbg"..")"))
+    end
+  end
+  return false
+end
+CZK_RUN= (CZK_RUN or 0) +1
+local RUN=CZK_RUN
+if AddHook==nil then
+  log(("`4[")..CREATOR..("] AddHook tidak ada, skrip tidak bisa jalan"))
+else
+  pcall(RemoveHook,("CZK_Hook"))
+  if not reg_hook(("send"),("CZK_Hook"),CZKHook)then
+    log(("`4[")..CREATOR..("] Hook kirim paket tidak bisa dipasang, menu dan".." command tidak jalan"))
+  end
+  pcall(RemoveHook,("CZK_Raw"))
+  local function dialog_text( ... )
+    local keys= {("v1"),("v2"),("v3"),("v0"),0,1,2}
+    for _,arg in ipairs( { ... } )do
+      if type(arg) ==("string")and arg:find(("|"),1,true)then
+        return arg
+      end
+      if type(arg) ==("table")or type(arg) ==("userdata")then
+        for i=1, #keys do
+          local ok,s=pcall(function( )return arg[keys[i] ]
+        end
+        )
+        if ok and type(s) ==("string")and s:find(("|"),1,true)then
+          return s
+        end
+      end
+    end
+  end
+  return nil
+end
+local function VarHook(a,b)
+  local d=dialog_text(a,b)
+  if d and X.sm_popup(d)then
+    return false
+  end
+  if d and X.sm_dialog(d)then
+    return true
+  end
+  if d then
+    X.read_bank(d)
+  end
+  if d and(d:find(("Telephone"),1,true)or d:find(("Hang Up"),1,true)or d:find(("fast delivery"),1,true) )then
+    local x,y=d:match(("embed_data|x|(%d+)")) ,d:match(("embed_data|y|(%d+)"))
+    if x and y then
+      LastPhone= {x=tonumber(x) ,y=tonumber(y) }
+    end
+    if NowT<CvQuiet then
+      return true
+    end
+  end
+  if not S.dbg then
+    return false
+  end
+  if d then
+    log(("`8[dbg] dialog: `w").. (d:gsub(("\010"),(" ; ")) :sub(1,700) ) )
+  end
+  return false
+end
+pcall(RemoveHook,("CZK_Var"))
+reg_hook(("var"),("CZK_Var"),VarHook)
+local okr=reg_hook(("raw"),("CZK_Raw"),RawHook)
+if not okr then
+  log(("`4[")..CREATOR..("] OnSendPacketRaw tidak tersedia: mode cek 2 (wr".."ench 1 tile) tidak aktif"))
+end
+log(("`5============================================"))
+log(("`e   ")..CREATOR..(" Host BJ  `2[AKTIF] `7(PC + Android | ")..ENV..(")"))
+log(("`7   Tap `wSocial Portal `7atau ketik `w/win `7u".."ntuk menu Host BJ, `w/m `7menu, `w/h `7command, ".."`w/aw `7auto win, `w/wk /wn `7drop manual"))
+log(("`5============================================"))
+say(("START"))
+pcall(Welcome)
+if Sleep==nil then
+  log(("`4[")..CREATOR..("] Sleep tidak ada: take, drop, dan auto tidak ja".."lan"))
+else
+  X.base=X.total_wl( )
+  while RUN==CZK_RUN do
+    local slept=pcall(Sleep,100)
+    if not slept then
+      log(("[CZG PROXY] Sleep gagal; loop dihentikan agar ti".."dak crash."))
+      break
+    end
+    NowT=NowT+1
+    pcall(JobStep)
+    pcall(AutoStep)
+    pcall(OutStep)
+    pcall(X.spam_tick)
+  end
+end
+end
